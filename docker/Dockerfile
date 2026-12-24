@@ -6,7 +6,8 @@ FROM base AS app
 COPY --chown=root:root addons /mnt/extra-addons
 COPY --chown=root:root demo /opt/dockclaim/demo
 
-# Tooling image: adds a pinned headless Chromium, linters and PDF utilities.
+# Image of the checks: a pinned headless Chromium, linters and PDF utilities. The source is mounted, not copied, so this
+# is rebuilt only when a tool changes.
 FROM base AS tooling
 USER root
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright PIP_BREAK_SYSTEM_PACKAGES=1 PIP_NO_CACHE_DIR=1
@@ -20,7 +21,3 @@ RUN apt-get update \
 COPY docker/requirements-lint.txt /tmp/requirements-lint.txt
 RUN pip3 install --root-user-action=ignore -r /tmp/requirements-lint.txt
 USER odoo
-
-FROM tooling AS test
-COPY --chown=root:root . /opt/dockclaim
-COPY --chown=root:root addons /mnt/extra-addons

@@ -54,7 +54,11 @@ EOF
 }
 
 demo_compose() { docker compose -f compose.yaml "$@"; }
-test_compose() { COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME-test docker compose -f compose.test.yaml "$@"; }
+# Every check gets a stack of its own, so several can run at the same time.
+test_compose() {
+    local runner_image=$COMPOSE_PROJECT_NAME-tooling
+    RUNNER_IMAGE=$runner_image docker compose -p "$COMPOSE_PROJECT_NAME-${CHECK:-test}" -f compose.test.yaml "$@"
+}
 stop_test_stack() { test_compose down --volumes --remove-orphans >/dev/null 2>&1 || true; }
 
 build_image() {
@@ -137,27 +141,38 @@ admin           Technical administrator, no claim role
 EOF
 }
 
-# Run a script of scripts/ci in the disposable test stack.
+# Run a script of scripts/ci in a disposable stack.
 run_check() {
+    CHECK=$1
+    shift
     ensure_local_config
     trap stop_test_stack EXIT
-    build_image test "$COMPOSE_PROJECT_NAME-test-runner"
-    test_compose run --rm -T runner "$@"
+    [ -n "${SKIP_BUILD:-}" ] || build_image tooling "$COMPOSE_PROJECT_NAME-tooling"
+    test_compose --progress quiet run --rm -T -e WORKERS runner "$@"
 }
 
-# shellcheck disable=SC2120 # arguments come from the command line
-cmd_test() { run_check scripts/ci/run_tests.sh "$@"; }
-cmd_lint() { run_check scripts/ci/lint.sh; }
-cmd_lifecycle() { run_check scripts/ci/lifecycle.sh; }
-cmd_bench() { run_check scripts/ci/bench.sh "$@"; }
-cmd_mutants() { run_check scripts/ci/mutants.sh; }
+cmd_test() { run_check test scripts/ci/run_tests.sh "$@"; }
+cmd_lint() { run_check lint scripts/ci/lint.sh; }
+cmd_lifecycle() { run_check lifecycle scripts/ci/lifecycle.sh; }
+cmd_mutants() { run_check mutants scripts/ci/mutants.sh; }
+cmd_bench() { run_check bench scripts/ci/bench.sh "$@"; }
 
+# Runs the checks side by side and shows the output of each when it is done.
 cmd_verify() {
     cmd_doctor
-    cmd_lint
-    # shellcheck disable=SC2119
-    cmd_test
-    cmd_lifecycle
+    build_image tooling "$COMPOSE_PROJECT_NAME-tooling"
+    local check failed=0
+    local -A pids
+    for check in lint test lifecycle; do
+        SKIP_BUILD=1 "$ROOT/scripts/dockclaim" "$check" > "$ARTIFACTS/verify-$check.log" 2>&1 &
+        pids[$check]=$!
+    done
+    for check in lint test lifecycle; do
+        wait "${pids[$check]}" || failed=1
+        info "$check"
+        cat "$ARTIFACTS/verify-$check.log"
+    done
+    [ "$failed" = 0 ] || fail "at least one check failed"
     info "All checks passed"
 }
 
@@ -166,7 +181,6 @@ cmd_logs() { ensure_local_config; demo_compose logs --tail 200 "$@" web; }
 cmd_stop() {
     ensure_local_config
     demo_compose stop
-    stop_test_stack
     info "Stopped. Demo data is kept. Use 'make demo' to start again."
 }
 
@@ -178,8 +192,8 @@ cmd_clean() {
         [ "$answer" = "$COMPOSE_PROJECT_NAME" ] || fail "not confirmed, nothing was deleted"
     fi
     demo_compose down --volumes --remove-orphans
-    stop_test_stack
-    docker image rm "$COMPOSE_PROJECT_NAME-app" "$COMPOSE_PROJECT_NAME-test-runner" >/dev/null 2>&1 || true
+    for CHECK in lint test lifecycle mutants bench; do stop_test_stack; done
+    docker image rm "$COMPOSE_PROJECT_NAME-app" "$COMPOSE_PROJECT_NAME-tooling" >/dev/null 2>&1 || true
     rm -f "$LOCAL_DIR/demo_password"
     info "Removed $COMPOSE_PROJECT_NAME"
 }

@@ -23,41 +23,75 @@ snapshot() {
     query "SELECT 'activities', count(*) FROM mail_activity"
 }
 
-fresh_database "$DB"
-step "Install"
-run_odoo -d "$DB" -i dock_claim --without-demo=True --stop-after-init --log-level=warn
+clone_database() {
+    createdb -T "$DB" "$1"
+    cp -r "/var/lib/odoo/filestore/$DB" "/var/lib/odoo/filestore/$1"
+}
 
-step "Seed"
+check_reseed_and_update() {
+    DB=$1
+    snapshot > /tmp/before
+    odoo_shell -d "$DB" < "$ROOT/demo/seed.py"
+    snapshot > /tmp/after
+    diff /tmp/before /tmp/after || fail "seeding twice changed the data"
+    echo "ok: seeding twice changes nothing"
+
+    run_odoo -d "$DB" -u dock_claim --stop-after-init --log-level=warn
+    snapshot > /tmp/after
+    diff /tmp/before /tmp/after || fail "the module update changed the data"
+    [ "$(query "SELECT count(*) FROM dock_claim WHERE description = 'edited by a user'")" = 1 ] \
+        || fail "a user edit was lost"
+    echo "ok: a module update keeps the data"
+}
+
+check_translation_template() {
+    cat > /tmp/i18n.conf <<EOF
+[options]
+addons_path = /mnt/extra-addons
+db_host = $PGHOST
+db_user = $PGUSER
+db_password = $PGPASSWORD
+log_level = warn
+EOF
+    odoo i18n export -c /tmp/i18n.conf -d "$1" -l pot -o /tmp/dock_claim.pot dock_claim
+    cp /tmp/dock_claim.pot /artifacts/dock_claim.pot
+    diff <(strip_dates "$ROOT/addons/dock_claim/i18n/dock_claim.pot") <(strip_dates /tmp/dock_claim.pot) >/dev/null \
+        || fail "i18n/dock_claim.pot is outdated, copy .artifacts/dock_claim.pot over it"
+    echo "ok: the translation template is current"
+}
+
+strip_dates() { grep -v -E '^"(POT-Creation-Date|PO-Revision-Date)' "$1"; }
+
+check_uninstall() {
+    DB=$1
+    local orders
+    orders=$(query "SELECT count(*) FROM purchase_order")
+    echo "env['ir.module.module'].search([('name', '=', 'dock_claim')]).button_immediate_uninstall()" \
+        | odoo_shell -d "$DB"
+    [ "$(query "SELECT state FROM ir_module_module WHERE name = 'dock_claim'")" = uninstalled ] \
+        || fail "still installed"
+    [ -z "$(query "SELECT tablename FROM pg_tables WHERE tablename LIKE 'dock_claim%'")" ] \
+        || fail "tables were left behind"
+    [ -z "$(query "SELECT column_name FROM information_schema.columns WHERE column_name LIKE 'dock_claim%'")" ] \
+        || fail "columns were left behind"
+    [ "$(query "SELECT count(*) FROM purchase_order")" = "$orders" ] || fail "native documents were deleted"
+    echo "ok: uninstalling removes the addon and keeps native documents"
+}
+
+fresh_database "$DB"
+step "Install and seed"
+run_odoo -d "$DB" -i dock_claim --without-demo=True --stop-after-init --log-level=warn
 odoo_shell -d "$DB" < "$ROOT/demo/seed.py"
 query "UPDATE dock_claim SET description = 'edited by a user' WHERE id = (SELECT min(id) FROM dock_claim)"
-snapshot > /tmp/before
 
-step "Seed again"
-odoo_shell -d "$DB" < "$ROOT/demo/seed.py"
-snapshot > /tmp/after
-diff /tmp/before /tmp/after || fail "seeding twice changed the data"
-
-step "Update the module with data in it"
-run_odoo -d "$DB" -u dock_claim --stop-after-init --log-level=warn
-snapshot > /tmp/after
-diff /tmp/before /tmp/after || fail "the module update changed the data"
-[ "$(query "SELECT count(*) FROM dock_claim WHERE description = 'edited by a user'")" = 1 ] || fail "a user edit was lost"
-
-step "Compare the translation template"
-run_odoo -d "$DB" --modules=dock_claim --i18n-export=/tmp/dock_claim.pot --log-level=warn 2>/dev/null \
-    || odoo i18n export -d "$DB" --addons-path=/mnt/extra-addons --db_host="$HOST" --db_user="$USER" \
-        --db_password="$PASSWORD" -l pot -o /tmp/dock_claim.pot dock_claim
-cp /tmp/dock_claim.pot /artifacts/dock_claim.pot
-strip_dates() { grep -v -E '^"(POT-Creation-Date|PO-Revision-Date)' "$1"; }
-diff <(strip_dates "$ROOT/addons/dock_claim/i18n/dock_claim.pot") <(strip_dates /tmp/dock_claim.pot) >/dev/null \
-    || fail "i18n/dock_claim.pot is outdated, copy .artifacts/dock_claim.pot over it"
-
-step "Uninstall"
-orders=$(query "SELECT count(*) FROM purchase_order")
-echo "env['ir.module.module'].search([('name', '=', 'dock_claim')]).button_immediate_uninstall()" | odoo_shell -d "$DB"
-[ "$(query "SELECT state FROM ir_module_module WHERE name = 'dock_claim'")" = uninstalled ] || fail "still installed"
-[ -z "$(query "SELECT tablename FROM pg_tables WHERE tablename LIKE 'dock_claim%'")" ] || fail "tables were left behind"
-[ -z "$(query "SELECT column_name FROM information_schema.columns WHERE column_name LIKE 'dock_claim%'")" ] \
-    || fail "columns were left behind"
-[ "$(query "SELECT count(*) FROM purchase_order")" = "$orders" ] || fail "native documents were deleted"
+step "Independent checks on copies of that database"
+pids=()
+for check in reseed_and_update translation_template uninstall; do
+    clone_database "${DB}_$check"
+    "check_$check" "${DB}_$check" &
+    pids+=($!)
+done
+failed=0
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+[ "$failed" = 0 ] || fail "see above"
 echo "PASS"

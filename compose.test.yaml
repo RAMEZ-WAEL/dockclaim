@@ -16,7 +16,7 @@ services:
       retries: 30
 
   runner:
-    image: ${COMPOSE_PROJECT_NAME}-runner
+    image: ${RUNNER_IMAGE:?run it through scripts/dockclaim}
     depends_on:
       db:
         condition: service_healthy
@@ -26,6 +26,8 @@ services:
       PASSWORD: odoo
     shm_size: 1gb
     volumes:
+      - .:/opt/dockclaim:ro
+      - ./addons:/mnt/extra-addons:ro
       - ./.artifacts:/artifacts
     working_dir: /opt/dockclaim
     entrypoint: ["/bin/bash"]

@@ -1,0 +1,2016 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* dock_claim
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 15:39+0000\n"
+"PO-Revision-Date: 2026-12-24 15:39+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_payment_register.py:0
+msgid ""
+"%(bills)s: part of the amount is under an open supplier claim. Pay at most "
+"%(payable)s now, or settle the claim first."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "%(decision)s: %(reason)s"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/guards.py:0
+msgid "%(model)s: %(fields)s can only be changed by the claim workflow."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_line.py:0
+msgid ""
+"%(product)s does not belong to purchase order %(order)s of this receipt."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_line.py:0
+msgid ""
+"%(product)s: %(claimed)s units are claimed as missing, but only %(available)s are.\n"
+"Billed %(billed)s, received %(received)s, still expected %(incoming)s, credited or in other claims %(credited)s, accepted as lost %(lost)s."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_line.py:0
+msgid ""
+"%(product)s: %(claimed)s units are claimed for return, but only "
+"%(available)s of the received units are not returned or claimed yet."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_line.py:0
+msgid ""
+"%(product)s: more units would be credited than were billed.\n"
+"Billed %(billed)s, credited %(credited)s, reserved by open claims %(reserved)s."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_line.py:0
+msgid ""
+"%(product)s: only %(available)s of the %(claimed)s claimed units are on a "
+"posted vendor bill and not credited or claimed yet. Goods that were never "
+"billed need a plain return, not a claim."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_move.py:0
+msgid ""
+"%(product)s: the claim covers %(claimed)s units, the credit note has "
+"%(credited)s."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.js:0
+msgid "%s days late"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.js:0
+msgid "%s days left"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_exposure.py:0
+msgid "%s has no validated receipt to claim against."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "%s is not a validated receipt of a purchase order."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "%s is not on a confirmed purchase order."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_move.py:0
+msgid ""
+"%s is not part of the supplier claim. Use a separate credit note for it."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_line.py:0
+msgid "%s was not received on this receipt, so it cannot be returned."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.js:0
+msgid "%s%% of claimed value"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.report,print_report_name:dock_claim.action_report_claim_notice
+msgid "'Claim Notice - %s' % (object.name)"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid ""
+") has passed.\n"
+"                    An approver can only accept this claim as an exception, with a reason."
+msgstr ""
+
+#. module: dock_claim
+#: model:mail.template,body_html:dock_claim.mail_template_claim_notice
+msgid ""
+"<div>\n"
+"    <p>Dear <t t-out=\"object.partner_id.name or ''\"/>,</p>\n"
+"    <p>\n"
+"        We found discrepancies on receipt <t t-out=\"object.picking_id.name or ''\"/> of our order\n"
+"        <t t-out=\"object.purchase_id.name or ''\"/>. The attached notice lists the goods concerned.\n"
+"    </p>\n"
+"    <p>Please confirm the claim and send your credit note with reference <strong t-out=\"object.name or ''\"/>.</p>\n"
+"    <p>Kind regards,<br/><t t-out=\"object.company_id.name or ''\"/></p>\n"
+"</div>\n"
+"        "
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.account_move_view_form
+msgid "<span class=\"o_stat_text\">Supplier Claim</span>"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "<strong>Claim raised on</strong>"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "<strong>Credit requested</strong>"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "<strong>Goods sent back to you</strong>"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "<strong>Our order</strong>"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "<strong>Receipt</strong>"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "<strong>Received on</strong>"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_move.py:0
+msgid "A credit note cannot be detached from its supplier claim."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_move.py:0
+msgid "A credit note line cannot be detached from its supplier claim."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_line.py:0
+msgid "A line cannot be moved to another claim."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/stock_move.py:0
+msgid "A return cannot be detached from its supplier claim."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid ""
+"A return or credit note of this claim was cancelled, deleted or completed short. Part of the claim\n"
+"                    is no longer covered by a document."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.act_window,name:dock_claim.action_dock_claim_accept_loss
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_accept_loss_view_form
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_exposure_view_list
+msgid "Accept Loss"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_dock_claim_accept_loss
+msgid "Accept Supplier Loss"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_loss_view_list
+msgid "Accepted By"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.act_window,name:dock_claim.action_dock_claim_loss
+#: model:ir.ui.menu,name:dock_claim.menu_dock_claim_loss
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_loss_view_list
+msgid "Accepted Losses"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_loss_view_list
+msgid "Accepted On"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_dock_claim_loss
+msgid "Accepted Supplier Loss"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_lost
+msgid "Accepted as Lost"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_loss.py:0
+msgid "Accepted loss revoked: %(quantity)s x %(product)s."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_needaction
+msgid "Action Needed"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_ids
+msgid "Activities"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_state
+msgid "Activity State"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_type_icon
+msgid "Activity Type Icon"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "Add at least one line describing the missing or damaged goods."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Amount"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__amount_recovered
+msgid "Amount Recovered"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__amount_untaxed
+msgid "Amount Untaxed"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__amount_total
+msgid "Amount incl. Tax"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.constraint,message:dock_claim.constraint_dock_claim_allocation_quantity_positive
+msgid "An allocation needs a positive quantity."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.actions.act_window,help:dock_claim.action_dock_claim_exposure
+msgid ""
+"An order appears here when posted vendor bills cover more units than arrived, are expected, are\n"
+"               already claimed or were accepted as lost."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.ui.menu,name:dock_claim.menu_dock_claim_analysis
+msgid "Analysis"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Approve"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Approve as Exception"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim_decision__decision__approve
+msgid "Approve as exception"
+msgstr ""
+
+#. module: dock_claim
+#: model:mail.activity.type,summary:dock_claim.mail_activity_type_review
+msgid "Approve, reject or ask for changes"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__state__approved
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__workflow_state__approved
+msgid "Approved"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_returning
+msgid "Being Returned"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__allocation_ids
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__allocation_ids
+msgid "Bill Allocations"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__bill_line_id
+msgid "Bill Line"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_billed
+msgid "Billed"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "Billed, missing, unclaimed"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Bills"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_purchase_order_line__dock_claim_revision
+msgid ""
+"Bumped by every claim that reserves quantity on this line. See "
+"_dock_claim_lock()."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Cancel Claim"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim_decision__decision__cancel
+msgid "Cancel claim"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__state__cancelled
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__workflow_state__cancelled
+msgid "Cancelled"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Changes requested by"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__claim_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__claim_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__claim_id
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Claim"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/stock_move.py:0
+msgid ""
+"Claim %(claim)s covers %(quantity)s units of %(product)s. Return additional "
+"units on a separate transfer."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid ""
+"Claim %(claim)s is %(current)s. This is only possible while it is: "
+"%(expected)s."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid ""
+"Claim %(claim)s was submitted after the supplier deadline of %(deadline)s. "
+"Approve it as an exception and give a reason."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__deadline_date
+msgid "Claim Deadline"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.act_window,name:dock_claim.action_dock_claim_decision
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_decision_view_form
+msgid "Claim Decision"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__claim_line_id
+msgid "Claim Line"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.report,name:dock_claim.action_report_claim_notice
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Claim Notice"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_res_company__dock_claim_reminder_days
+#: model:ir.model.fields,field_description:dock_claim.field_res_config_settings__dock_claim_reminder_days
+msgid "Claim Reminder Lead Time (days)"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.res_config_settings_view_form
+msgid "Claim Window"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_res_partner__dock_claim_window_days
+#: model:ir.model.fields,field_description:dock_claim.field_res_users__dock_claim_window_days
+msgid "Claim Window (days)"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__supplier_reference
+msgid "Claim or return authorization number issued by the supplier."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.constraint,message:dock_claim.constraint_res_company_dock_claim_window_positive
+msgid "Claim window and reminder lead time cannot be negative."
+msgstr ""
+
+#. module: dock_claim
+#: model:mail.template,subject:dock_claim.mail_template_claim_notice
+msgid "Claim {{ object.name }} for order {{ object.purchase_id.name }}"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__claimable_qty
+msgid "Claimable"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__amount_total
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_list
+msgid "Claimed"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__amount_untaxed
+msgid "Claimed (untaxed)"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__line_ids
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Claimed Goods"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__amount_company
+msgid "Claimed Value"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.xml:0
+msgid "Claimed and recovered by supplier"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim_line__qty_to_return
+msgid ""
+"Claimed goods that no active return covers yet. Zero once the claim is "
+"closed."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.ui.menu,name:dock_claim.menu_dock_claim_claims
+#: model_terms:ir.ui.view,arch_db:dock_claim.stock_picking_view_form
+msgid "Claims"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.act_window,name:dock_claim.action_dock_claim_analysis
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_pivot
+msgid "Claims Analysis"
+msgstr ""
+
+#. module: dock_claim
+#: model:res.groups,name:dock_claim.group_claim_approver
+msgid "Claims Approver"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_res_company
+msgid "Companies"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__company_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__company_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__company_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__company_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__company_id
+msgid "Company"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__company_currency_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__company_currency_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__company_currency_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__company_currency_id
+msgid "Company Currency"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__amount_company
+msgid "Company Value"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__document_state__done
+msgid "Completed"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_decision_view_form
+msgid "Confirm"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_res_partner
+msgid "Contact"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_res_partner__dock_claim_window_days
+#: model:ir.model.fields,help:dock_claim.field_res_users__dock_claim_window_days
+msgid ""
+"Contractual number of days to raise a claim after receipt. Leave at 0 to use"
+" the company default."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_exposure_view_list
+msgid "Create Claims"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Created On"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__create_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__create_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__create_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__create_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__create_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__create_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__create_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__create_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__create_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__create_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__credit_note_count
+msgid "Credit Note Count"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__refund_line_ids
+msgid "Credit Note Lines"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__credit_note_ids
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Credit Notes"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "Credit notes to post"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__credit_balance
+msgid "Creditable"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_credited
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Credited"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__currency_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__currency_id
+msgid "Currency"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim_line__kind__damaged
+msgid "Damaged"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Damaged and wrong items leave our warehouse with transfer"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__receipt_date
+msgid "Date at which the transfer has been processed or cancelled."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.res_config_settings_view_form
+msgid ""
+"Days a supplier accepts claims after receipt. Suppliers can have their own "
+"window."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_res_company__dock_claim_window_days
+#: model:ir.model.fields,help:dock_claim.field_res_config_settings__dock_claim_window_days
+msgid ""
+"Days after receipt during which suppliers accept claims, unless the supplier"
+" has its own window."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Deadline"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "Deadline at risk"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__reminded_deadline
+msgid "Deadline for which a reminder was already sent."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__decided_by_id
+msgid "Decided By"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__decided_on
+msgid "Decided On"
+msgstr ""
+
+#. module: dock_claim
+#: model:res.groups,comment:dock_claim.group_claim_approver
+msgid ""
+"Decides on claims raised by others. Approval creates the return and the "
+"credit note."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__workflow_state
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__decision
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Decision"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__decision_reason
+msgid "Decision Reason"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.res_config_settings_view_form
+msgid "Default Approver"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_res_company__dock_claim_approver_id
+#: model:ir.model.fields,field_description:dock_claim.field_res_config_settings__dock_claim_approver_id
+msgid "Default Claim Approver"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid ""
+"Describe what the team found when unloading. Attach photos in the chatter."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_accept_loss_view_form
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_decision_view_form
+msgid "Discard"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_account_move__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_account_payment_register__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_purchase_order_line__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_res_company__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_res_partner__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_stock_move__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_stock_picking__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking_line__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_account_bank_statement_line__dock_claim_disputed_amount
+#: model:ir.model.fields,field_description:dock_claim.field_account_move__dock_claim_disputed_amount
+msgid "Disputed"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_account_move_line__dock_claim_allocation_id
+msgid "Dock Claim Allocation"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_stock_picking__dock_claim_count
+msgid "Dock Claim Count"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking_line__dock_claim_line_id
+msgid "Dock Claim Line"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_purchase_order_line__dock_claim_revision
+msgid "Dock Claim Revision"
+msgstr ""
+
+#. module: dock_claim
+#: model:res.groups,name:dock_claim.group_dock_clerk
+msgid "Dock Clerk"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.ui.menu,name:dock_claim.menu_dock_claim_root
+msgid "DockClaim"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.server,name:dock_claim.cron_remind_deadlines_ir_actions_server
+msgid "DockClaim: remind claim deadlines"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__document_state
+msgid "Documents"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "Documents to repair"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__state__draft
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__workflow_state__draft
+msgid "Draft"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "Draft credit note created for bill %s."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim_exposure__qty_drafted
+msgid "Drafts reserve nothing until they are submitted."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_exposure.py:0
+msgid "Everything missing on the selected lines is already in a claim."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "Generated by supplier claim %s."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_loss.py:0
+msgid ""
+"Give a reason: the auditor needs to understand why the money was given up."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid ""
+"Give a reason: the requester and the auditor need to understand this "
+"decision."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid ""
+"Goods were already returned or the credit note is posted for %s. Reverse "
+"those documents first."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__has_message
+msgid "Has Message"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_res_company__dock_claim_payment_hold
+#: model:ir.model.fields,field_description:dock_claim.field_res_config_settings__dock_claim_payment_hold
+msgid "Hold Payment of Disputed Amounts"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_res_company__dock_claim_reminder_days
+#: model:ir.model.fields,help:dock_claim.field_res_config_settings__dock_claim_reminder_days
+msgid ""
+"How many days before the claim deadline the responsible user is reminded."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_account_move__id
+#: model:ir.model.fields,field_description:dock_claim.field_account_move_line__id
+#: model:ir.model.fields,field_description:dock_claim.field_account_payment_register__id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__id
+#: model:ir.model.fields,field_description:dock_claim.field_purchase_order_line__id
+#: model:ir.model.fields,field_description:dock_claim.field_res_company__id
+#: model:ir.model.fields,field_description:dock_claim.field_res_config_settings__id
+#: model:ir.model.fields,field_description:dock_claim.field_res_partner__id
+#: model:ir.model.fields,field_description:dock_claim.field_stock_move__id
+#: model:ir.model.fields,field_description:dock_claim.field_stock_picking__id
+#: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking_line__id
+msgid "ID"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_exception_icon
+msgid "Icon"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__message_has_error
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_drafted
+msgid "In Draft Claims"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_reserved
+msgid "In Open Claims"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__document_state__pending
+msgid "In progress"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__is_credited
+msgid "Is Credited"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_is_follower
+msgid "Is Follower"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_account_move
+msgid "Journal Entry"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_account_move_line
+msgid "Journal Item"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__write_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__write_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__write_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__write_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__write_uid
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__write_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__write_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__write_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__write_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__write_date
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_loss.py:0
+msgid "Loss accepted: %(quantity)s x %(product)s. %(reason)s"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_loss_view_list
+msgid "Lost"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__amount
+msgid "Lost Value"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_ids
+msgid "Messages"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__shortage_balance
+msgid "Missing"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_exposure_view_search
+msgid "Missing Goods"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__exposure_amount
+msgid "Money at Risk"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_exposure_view_list
+msgid "Money at risk"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim_line__move_id
+msgid "Move that brought the goods in. The return is made against it."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "My Claims"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "My drafts to submit"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Needs Repair"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__document_state__missing
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_kanban
+msgid "Needs repair"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "New"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_summary
+msgid "Next Activity Summary"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_type_id
+msgid "Next Activity Type"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.xml:0
+msgid "Next claim deadlines"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.xml:0
+msgid "No claim is waiting for a decision."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.actions.act_window,help:dock_claim.action_dock_claim_loss
+msgid "No loss was accepted"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.actions.act_window,help:dock_claim.action_dock_claim_analysis
+msgid "No submitted claims to analyse yet"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.actions.act_window,help:dock_claim.action_dock_claim
+msgid "No supplier claim yet"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_loss.py:0
+msgid "None of the selected lines has missing goods left."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__document_state__none
+msgid "Not generated"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.actions.act_window,help:dock_claim.action_dock_claim_exposure
+msgid "Nothing is billed and missing"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__note
+msgid "Observation"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "Only %s can submit this claim."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_loss.py:0
+msgid "Only a claims approver can accept a loss."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "Only a claims approver can cancel an approved claim."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_loss.py:0
+msgid "Only a claims approver can revoke an accepted loss."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Open"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.actions.act_window,help:dock_claim.action_dock_claim
+msgid ""
+"Open a validated receipt and choose <b>Raise Claim</b> when goods are missing or damaged.\n"
+"               The Unclaimed Shortages list finds orders that were billed for more than arrived."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__purchase_id
+msgid "Order"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__purchase_line_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__purchase_line_id
+msgid "Ordered Product"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.client,name:dock_claim.action_dock_claim_overview
+#: model:ir.ui.menu,name:dock_claim.menu_dock_claim_overview
+msgid "Overview"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__is_late
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Past Deadline"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_account_payment_register
+msgid "Pay"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Print Notice"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__kind
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Problem"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__product_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__product_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__product_id
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Product"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__purchase_line_ids
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__purchase_line_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__purchase_line_id
+msgid "Purchase Line"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__purchase_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__order_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__order_id
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_exposure_view_search
+msgid "Purchase Order"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_purchase_order_line
+msgid "Purchase Order Line"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_loss_view_list
+msgid "Put these units back on the list of unclaimed shortages?"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__qty_to_credit
+msgid "Qty To Credit"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__qty_to_return
+msgid "Qty To Return"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__quantity
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__quantity
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__quantity
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Quantity"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.stock_picking_view_form
+msgid "Raise Claim"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__requester_id
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Raised By"
+msgstr ""
+
+#. module: dock_claim
+#: model:res.groups,comment:dock_claim.group_dock_clerk
+msgid ""
+"Raises claims on receipts, submits them and ships returned goods. Sees no "
+"amounts."
+msgstr ""
+
+#. module: dock_claim
+#: model:res.groups,comment:dock_claim.group_settlement_accountant
+msgid ""
+"Reads claims with amounts and posts the vendor credit notes. Cannot raise or"
+" decide."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__reason
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_decision__reason
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__reason
+msgid "Reason"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__picking_id
+msgid "Receipt"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__move_id
+msgid "Receipt Move"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_received
+msgid "Received"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__receipt_date
+msgid "Received On"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_res_company__dock_claim_approver_id
+#: model:ir.model.fields,help:dock_claim.field_res_config_settings__dock_claim_approver_id
+msgid ""
+"Receives the review activity when the buyer of the purchase order cannot "
+"approve claims."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_list
+msgid "Recovered"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__amount_recovered
+msgid "Recovered Value"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "Recovered in %s days"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__name
+msgid "Reference"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.xml:0
+msgid "Refresh"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.res_config_settings_view_form
+msgid ""
+"Refuse to pay the disputed part of a vendor bill while a claim on it is open"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_res_company__dock_claim_payment_hold
+#: model:ir.model.fields,help:dock_claim.field_res_config_settings__dock_claim_payment_hold
+msgid ""
+"Refuse to pay the disputed part of a vendor bill while a claim on it is "
+"open."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim_decision__decision__reject
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Reject"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__state__rejected
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__workflow_state__rejected
+msgid "Rejected"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__reminded_deadline
+msgid "Reminded Deadline"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Repair Documents"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Request Changes"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim_decision__decision__request_changes
+msgid "Request changes"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__requires_return
+msgid "Requires Return"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__activity_user_id
+msgid "Responsible User"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "Return %s created."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__return_move_ids
+msgid "Return Moves"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__return_picking_count
+msgid "Return Picking Count"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_stock_return_picking_line
+msgid "Return Picking Line"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__return_picking_ids
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Returns"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "Returns to ship"
+msgstr ""
+
+#. module: dock_claim
+#: model:mail.activity.type,name:dock_claim.mail_activity_type_review
+msgid "Review supplier claim"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.res_config_settings_view_form
+msgid "Reviews claims when the buyer of the order cannot approve them"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_loss_view_list
+msgid "Revoke"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_loss_view_search
+msgid "Search Accepted Losses"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_exposure_view_search
+msgid "Search Shortages"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Search Supplier Claims"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Send Notice"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__state__settled
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Settled"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__settled_on
+msgid "Settled On"
+msgstr ""
+
+#. module: dock_claim
+#: model:res.groups,name:dock_claim.group_settlement_accountant
+msgid "Settlement Accountant"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim_line__kind__shortage
+msgid "Short delivery"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__exposure_ids
+msgid "Shortages"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__state
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Status"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_incoming
+msgid "Still Expected"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_stock_move
+msgid "Stock Move"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Submit"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__workflow_state__submitted
+msgid "Submitted"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__submitted_on
+msgid "Submitted On"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__partner_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__partner_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__partner_id
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_exposure_view_search
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_loss_view_search
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Supplier"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_account_bank_statement_line__dock_claim_id
+#: model:ir.model.fields,field_description:dock_claim.field_account_move__dock_claim_id
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Supplier Claim"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_dock_claim_allocation
+msgid "Supplier Claim Bill Allocation"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_dock_claim_decision
+msgid "Supplier Claim Decision"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_dock_claim_line
+#: model:ir.model.fields,field_description:dock_claim.field_stock_move__dock_claim_line_id
+msgid "Supplier Claim Line"
+msgstr ""
+
+#. module: dock_claim
+#: model:res.groups.privilege,name:dock_claim.privilege_dock_claim_settlement
+msgid "Supplier Claim Settlement"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_res_company__dock_claim_window_days
+#: model:ir.model.fields,field_description:dock_claim.field_res_config_settings__dock_claim_window_days
+msgid "Supplier Claim Window (days)"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.act_window,name:dock_claim.action_dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_stock_picking__dock_claim_ids
+#: model:res.groups.privilege,name:dock_claim.privilege_dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_activity
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_list
+#: model_terms:ir.ui.view,arch_db:dock_claim.res_config_settings_view_form
+msgid "Supplier Claims"
+msgstr ""
+
+#. module: dock_claim
+#: model:res.groups,name:dock_claim.group_dock_claim_reader
+msgid "Supplier Claims: any role"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__supplier_reference
+msgid "Supplier Reference"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_move.py:0
+msgid ""
+"Supplier claim %s is not approved, so its credit note cannot be posted."
+msgstr ""
+
+#. module: dock_claim
+#: model:mail.activity.type,name:dock_claim.mail_activity_type_deadline
+msgid "Supplier claim deadline"
+msgstr ""
+
+#. module: dock_claim
+#: model:mail.template,name:dock_claim.mail_template_claim_notice
+msgid "Supplier claim: notice"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Taxes"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.constraint,message:dock_claim.constraint_dock_claim_loss_quantity_positive
+msgid "The accepted quantity must be greater than zero."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.constraint,message:dock_claim.constraint_dock_claim_company_name_uniq
+msgid "The claim reference must be unique."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.constraint,message:dock_claim.constraint_dock_claim_line_quantity_positive
+msgid "The claimed quantity must be greater than zero."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_line.py:0
+msgid "The claimed quantity of %s has too many decimals."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim_allocation__is_credited
+msgid "The credit note is posted."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid ""
+"The delivery above does not match the goods you billed. We ask you to confirm this claim and to\n"
+"                    issue a credit note quoting reference"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "The supplier deadline ("
+msgstr ""
+
+#. module: dock_claim
+#: model:mail.activity.type,summary:dock_claim.mail_activity_type_deadline
+msgid "The supplier stops accepting this claim after the deadline"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/stock_picking.py:0
+msgid "There is no supplier claim on this receipt."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_accept_loss_view_form
+msgid ""
+"These units are written off as not recoverable and leave the list of unclaimed shortages. The vendor\n"
+"                   bill is not changed."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_move.py:0
+msgid "This credit note line does not match its supplier claim."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_move.py:0
+msgid "This document does not match supplier claim %s."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.constraint,message:dock_claim.constraint_dock_claim_line_one_line_per_problem
+msgid ""
+"This product is already listed with the same problem. Change its quantity "
+"instead."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/stock_move.py:0
+msgid "This return does not match supplier claim %s."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.constraint,message:dock_claim.constraint_account_move_dock_claim_one_credit_note
+msgid "This supplier claim already has a credit note for this bill."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim__state__submitted
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "To Approve"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.js:0
+msgid "Today"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_accept_loss_view_form
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "Total"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_stock_picking
+msgid "Transfer"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.actions.act_window,name:dock_claim.action_dock_claim_exposure
+#: model:ir.ui.menu,name:dock_claim.menu_dock_claim_exposure
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_exposure_view_list
+msgid "Unclaimed Shortages"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_dock_claim_exposure
+msgid "Unclaimed Supplier Exposure"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__uom_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__uom_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__uom_id
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__uom_id
+msgid "Unit"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim_allocation__qty_to_credit
+msgid "Units without an active credit note. Zero once the claim is closed."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Untaxed amount"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim_loss__amount
+msgid ""
+"Untaxed billed value of the units, in company currency, when the loss was "
+"accepted."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__amount_company
+msgid ""
+"Untaxed claimed value in company currency, at the rate of the disputed bill."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__amount_recovered
+msgid "Untaxed value of the posted vendor credit notes, in company currency."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__bill_id
+msgid "Vendor Bill"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "Vendor Credit Notes"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_decision_view_form
+msgid "Visible to the requester and kept in the claim history"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "Waiting for a decision"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__website_message_ids
+msgid "Website Messages"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim__website_message_ids
+msgid "Website communication history"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__description
+msgid "What happened"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.actions.act_window,help:dock_claim.action_dock_claim_loss
+msgid ""
+"When a supplier refuses a claim, an approver can select the shortage under Unclaimed Shortages and\n"
+"               accept the loss with a reason."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields.selection,name:dock_claim.selection__dock_claim_line__kind__wrong_item
+msgid "Wrong item"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim_loss__partner_id
+msgid "You can find a vendor by its Name, TIN, Email or Internal Reference."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "You do not have the role required for this step of a supplier claim."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid "You raised claim %s, so someone else has to approve it."
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Your bill"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
+msgid "Your reference:"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "credit_note_ids.state"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "document_state"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "done"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid "e.g. 3 cartons crushed on pallet 2"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_accept_loss_view_form
+msgid "e.g. Supplier refused, delivery note was signed without remarks"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "line_ids.return_move_ids.state"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-javascript
+#: code:addons/dock_claim/static/src/overview/overview.xml:0
+msgid "of"
+msgstr ""
+
+#. module: dock_claim
+#: model_terms:ir.ui.view,arch_db:dock_claim.account_move_view_form
+msgid ""
+"of this bill is under an open supplier claim. Pay only the undisputed part."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "requester_id"
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim_overview.py:0
+msgid "state"
+msgstr ""
