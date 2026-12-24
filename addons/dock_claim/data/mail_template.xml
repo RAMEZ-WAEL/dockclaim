@@ -14,7 +14,11 @@
         We found discrepancies on receipt <t t-out="object.picking_id.name or ''"/> of our order
         <t t-out="object.purchase_id.name or ''"/>. The attached notice lists the goods concerned.
     </p>
-    <p>Please confirm the claim and send your credit note with reference <strong t-out="object.name or ''"/>.</p>
+    <p>
+        Please confirm the claim and send
+        <t t-if="object.resolution == 'replacement'">the goods again</t><t t-else="">your credit note</t>
+        with reference <strong t-out="object.name or ''"/>.
+    </p>
     <p>Kind regards,<br/><t t-out="object.company_id.name or ''"/></p>
 </div>
         </field>

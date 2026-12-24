@@ -12,7 +12,7 @@ GROUP_ACCOUNTANT = "dock_claim.group_settlement_accountant"
 MONEY_GROUPS = f"{GROUP_APPROVER},{GROUP_ACCOUNTANT}"
 
 DRAFT_FIELDS = frozenset({"picking_id", "line_ids", "description", "resolution"})
-OPEN_FIELDS = frozenset({"supplier_reference"})
+OPEN_FIELDS = frozenset({"supplier_reference", "evidence_ids"})
 CREATE_FIELDS = DRAFT_FIELDS | OPEN_FIELDS
 
 REVIEW_ACTIVITY = "dock_claim.mail_activity_type_review"
@@ -66,6 +66,15 @@ class DockClaim(models.Model):
     company_currency_id = fields.Many2one(related="company_id.currency_id", string="Company Currency")
     receipt_date = fields.Datetime(related="picking_id.date_done", string="Received On")
     description = fields.Text(string="What happened")
+    evidence_ids = fields.Many2many(
+        "ir.attachment",
+        string="Evidence for the Supplier",
+        copy=False,
+        help="Photos of the damage. Unlike files in the chatter, they are printed in the claim notice.",
+    )
+    needs_evidence = fields.Boolean(
+        compute="_compute_needs_evidence", help="Damaged or wrong goods are claimed without any photo."
+    )
     supplier_reference = fields.Char(help="Claim or return authorization number issued by the supplier.", copy=False)
     line_ids = fields.One2many("dock.claim.line", "claim_id", string="Claimed Goods", copy=True)
     resolution = fields.Selection(
@@ -170,7 +179,7 @@ class DockClaim(models.Model):
         store=True,
         currency_field="company_currency_id",
         groups=MONEY_GROUPS,
-        help="Open balance of the posted credit notes, taxes included, in company currency.",
+        help="Untaxed share, in company currency, of the credit note balance that is not reconciled yet.",
     )
 
     amount_untaxed = fields.Monetary(
@@ -320,12 +329,22 @@ class DockClaim(models.Model):
             claim.amount_recovered = sum(allocations.mapped("amount_recovered"))
             claim.amount_disputed = sum(allocations.mapped("amount_disputed_company"))
 
-    @api.depends("credit_note_ids.state", "credit_note_ids.amount_residual_signed")
+    @api.depends(
+        "credit_note_ids.state",
+        "credit_note_ids.amount_residual_signed",
+        "credit_note_ids.amount_untaxed_signed",
+        "credit_note_ids.amount_total_signed",
+    )
     def _compute_credit_state(self):
         for claim in self:
             active = claim.credit_note_ids.filtered(lambda move: move.state != "cancel")
             posted = active.filtered(lambda move: move.state == "posted")
-            claim.amount_open_credit = abs(sum(posted.mapped("amount_residual_signed")))
+            # Untaxed like every other amount of a claim, so the three parts of the exposure can be added.
+            claim.amount_open_credit = sum(
+                abs(move.amount_residual_signed * move.amount_untaxed_signed / move.amount_total_signed)
+                for move in posted
+                if move.amount_total_signed
+            )
             if not active:
                 claim.credit_state = "none"
             elif active != posted:
@@ -377,7 +396,9 @@ class DockClaim(models.Model):
             vals["name"] = self.env["ir.sequence"].with_company(receipt.company_id).next_by_code(
                 "dock.claim"
             ) or self.env._("New")
-        return super(DockClaim, records).create(vals_list)
+        claims = super(DockClaim, records).create(vals_list)
+        claims._attach_evidence()
+        return claims
 
     def write(self, vals):
         check_fields(self, vals, CREATE_FIELDS)
@@ -385,7 +406,32 @@ class DockClaim(models.Model):
             self._require_state("draft")
         if OPEN_FIELDS & vals.keys():
             self._require_state("draft", "submitted", "approved")
-        return super().write(vals)
+        result = super().write(vals)
+        if "evidence_ids" in vals:
+            self._attach_evidence()
+        return result
+
+    def _attach_evidence(self):
+        """Tie uploaded files to their claim, so whoever may read the claim may read them, and nobody else.
+
+        A file of another record is refused. Otherwise a claim could show a document its author must not see.
+        """
+        for claim in self:
+            for attachment in claim.evidence_ids.sudo():
+                is_new = not attachment.res_id and attachment.create_uid == self.env.user
+                if attachment.res_model != self._name or not (is_new or attachment.res_id == claim.id):
+                    raise AccessError(self.env._("Evidence has to be uploaded to the claim itself."))
+                if is_new:
+                    attachment.res_id = claim.id
+
+    @api.depends("workflow_state", "evidence_ids", "line_ids.kind")
+    def _compute_needs_evidence(self):
+        for claim in self:
+            claim.needs_evidence = (
+                claim.workflow_state in ("draft", "submitted")
+                and not claim.evidence_ids
+                and any(line.requires_return for line in claim.line_ids)
+            )
 
     def _workflow_write(self, vals):
         """Write protected fields from workflow code.

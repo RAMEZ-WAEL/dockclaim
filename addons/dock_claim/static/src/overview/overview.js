@@ -6,6 +6,10 @@ import { Layout } from "@web/search/layout";
 import { formatMonetary } from "@web/views/fields/formatters";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 
+/** Cards about results. All others ask somebody to do something. */
+const RESULT_CARDS = ["recovery", "days_to_settle", "discrepancy"];
+const ALERT_CARDS = ["exposure", "deadline", "missing", "payments"];
+
 export class DockClaimOverview extends Component {
     static template = "dock_claim.Overview";
     static components = { Layout };
@@ -14,12 +18,73 @@ export class DockClaimOverview extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = useState({ data: null });
+        this.state = useState({ data: null, loading: false });
         onWillStart(() => this.load());
     }
 
     async load() {
-        this.state.data = await this.orm.call("dock.claim", "get_overview", []);
+        this.state.loading = true;
+        try {
+            this.state.data = await this.orm.call("dock.claim", "get_overview", []);
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    print() {
+        return this.action.doAction("dock_claim.action_dock_claim_print_exposure");
+    }
+
+    get workCards() {
+        return this.state.data.cards.filter((card) => !RESULT_CARDS.includes(card.key));
+    }
+
+    get resultCards() {
+        return this.state.data.cards.filter((card) => RESULT_CARDS.includes(card.key));
+    }
+
+    get largestAge() {
+        return Math.max(...this.state.data.aging.map((bucket) => bucket.count), 1);
+    }
+
+    get openClaimCount() {
+        return this.state.data.aging.reduce((total, bucket) => total + bucket.count, 0);
+    }
+
+    isAlert(card) {
+        return card.count > 0 && ALERT_CARDS.includes(card.key);
+    }
+
+    /** Width of one part of the exposure bar. An empty part takes no space, a small one stays visible. */
+    partStyle(part) {
+        return `flex: ${part.amount} 1 0; min-width: ${part.amount > 0 ? 6 : 0}px`;
+    }
+
+    /** Headline and explanation of a result card. A missing figure is shown as a dash, not as zero. */
+    result(card) {
+        if (card.key === "recovery") {
+            return {
+                figure: this.formatAmount(card.amount),
+                note:
+                    card.rate === null
+                        ? _t("No claim was settled")
+                        : _t("%s%% of what was claimed", Math.round(card.rate * 100)),
+            };
+        }
+        if (card.key === "days_to_settle") {
+            return {
+                figure: card.days === null ? "–" : card.days.toFixed(1),
+                note: _t("%s claims, from submission to the last document", card.count),
+            };
+        }
+        return {
+            figure: card.rate === null ? "–" : `${(card.rate * 100).toFixed(1)}%`,
+            note: _t("%s claimed of %s billed in %s months", ...[
+                this.formatAmount(card.claimed),
+                this.formatAmount(card.billed),
+                card.months,
+            ]),
+        };
     }
 
     get display() {
@@ -32,10 +97,6 @@ export class DockClaimOverview extends Component {
 
     formatAmount(amount) {
         return formatMonetary(amount, { currencyId: this.state.data.currency_id });
-    }
-
-    formatRate(rate) {
-        return _t("%s%% of claimed value", Math.round(rate * 100));
     }
 
     deadlineLabel(claim) {
@@ -65,9 +126,14 @@ export class DockClaimOverview extends Component {
     }
 
     openList(name, resModel, domain) {
+        if (resModel === "account.move.line") {
+            return this.action.doAction("dock_claim.action_dock_claim_open_payments_to_check");
+        }
         const views = [[false, "list"]];
         if (resModel === "dock.claim") {
             views.push([false, "form"]);
+        } else if (resModel === "dock.claim.supplier.report") {
+            views.unshift([false, "pivot"]);
         }
         return this.action.doAction({ type: "ir.actions.act_window", name, res_model: resModel, domain, views });
     }

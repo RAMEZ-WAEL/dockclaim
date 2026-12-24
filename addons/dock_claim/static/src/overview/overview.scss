@@ -1,27 +1,85 @@
+// Blue, orange and aqua keep apart for color-blind readers next to each other. Every part is also named with its amount.
+$dock-claim-parts: (
+    exposure: #257de0,
+    disputed: #f47230,
+    open_credit: #00b894,
+);
+
 .o_dock_claim_overview {
-    .o_dock_claim_cards {
+    @each $key, $color in $dock-claim-parts {
+        .o_dock_claim_part_#{$key} {
+            background-color: $color;
+        }
+    }
+
+    .o_dock_claim_cards,
+    .o_dock_claim_results,
+    .o_dock_claim_legend {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
         gap: map-get($spacers, 3);
     }
 
-    .o_dock_claim_card {
-        border-left: 4px solid $o-brand-primary;
+    .o_dock_claim_legend {
+        gap: map-get($spacers, 1);
+    }
 
+    .o_dock_claim_card,
+    .o_dock_claim_result {
         &:hover,
         &:focus-visible {
             box-shadow: $box-shadow;
         }
+    }
+
+    .o_dock_claim_card {
+        border-left: 4px solid $o-brand-primary;
 
         &.o_dock_claim_card_alert {
             border-left-color: $danger;
         }
+
+        &.o_dock_claim_card_done {
+            border-left-color: $border-color;
+        }
+    }
+
+    button:focus-visible {
+        outline: 2px solid $o-brand-primary;
+        outline-offset: 2px;
     }
 
     .o_dock_claim_figure {
         font-size: 2rem;
         font-weight: 600;
         line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .o_dock_claim_result .o_dock_claim_figure {
+        font-size: 1.6rem;
+    }
+
+    .o_dock_claim_stack {
+        display: flex;
+        gap: 2px;
+        height: 16px;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .o_dock_claim_key {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+    }
+
+    .o_dock_claim_age {
+        display: block;
+        height: 8px;
+        border-radius: 0 4px 4px 0;
+        background-color: map-get($dock-claim-parts, exposure);
     }
 
     .o_dock_claim_bar {

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_claim_settlement" model="ir.actions.report">
+        <field name="name">Claim Settlement</field>
+        <field name="model">dock.claim</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dock_claim.report_claim_settlement</field>
+        <field name="report_file">dock_claim.report_claim_settlement</field>
+        <field name="print_report_name">'Claim Settlement - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_dock_claim"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[Command.link(ref('group_claim_approver')), Command.link(ref('group_settlement_accountant'))]"/>
+    </record>
+
+    <record id="action_report_exposure" model="ir.actions.report">
+        <field name="name">Claim Exposure and Aging</field>
+        <field name="model">res.company</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dock_claim.report_exposure</field>
+        <field name="report_file">dock_claim.report_exposure</field>
+        <field name="print_report_name">'Supplier Claim Exposure - %s' % (object.name)</field>
+        <field name="group_ids" eval="[Command.link(ref('group_claim_approver')), Command.link(ref('group_settlement_accountant'))]"/>
+    </record>
+
+    <record id="action_dock_claim_print_exposure" model="ir.actions.server">
+        <field name="name">Exposure and Aging (PDF)</field>
+        <field name="model_id" ref="model_dock_claim"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_print_exposure()</field>
+        <field name="group_ids" eval="[Command.link(ref('group_claim_approver')), Command.link(ref('group_settlement_accountant'))]"/>
+    </record>
+</odoo>

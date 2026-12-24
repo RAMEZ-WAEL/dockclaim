@@ -29,8 +29,15 @@
                 </div>
 
                 <p>
-                    The delivery above does not match the goods you billed. We ask you to confirm this claim and to
-                    issue a credit note quoting reference <strong t-field="o.name"/>.
+                    The delivery above does not match the goods you billed.
+                    <t t-if="o.resolution == 'replacement'">
+                        We ask you to confirm this claim and to send the goods below again, free of charge, quoting
+                        reference <strong t-field="o.name"/>.
+                    </t>
+                    <t t-else="">
+                        We ask you to confirm this claim and to issue a credit note quoting reference
+                        <strong t-field="o.name"/>.
+                    </t>
                     <t t-if="o.supplier_reference">
                         Your reference: <strong t-field="o.supplier_reference"/>.
                     </t>
@@ -52,6 +59,9 @@
                             <tr t-foreach="line.allocation_ids" t-as="allocation" style="page-break-inside: avoid">
                                 <td>
                                     <span t-field="line.product_id"/>
+                                    <div t-if="line.lot_ids" class="small">
+                                        Lot/serial: <span t-out="', '.join(line.lot_ids.mapped('name'))"/>
+                                    </div>
                                     <div t-if="line.note" class="text-muted small" t-field="line.note"/>
                                 </td>
                                 <td><span t-field="line.kind"/></td>
@@ -80,7 +90,10 @@
                                 </td>
                             </tr>
                             <tr class="border-top o_total">
-                                <td><strong>Credit requested</strong></td>
+                                <td>
+                                    <strong t-if="o.resolution == 'replacement'">Value of the goods</strong>
+                                    <strong t-else="">Credit requested</strong>
+                                </td>
                                 <td class="text-end"><strong t-field="o.amount_total"/></td>
                             </tr>
                         </table>
@@ -94,6 +107,14 @@
                         Damaged and wrong items leave our warehouse with transfer
                         <span t-out="', '.join(returns.mapped('name'))"/>.
                     </p>
+                </div>
+                <t t-set="photos" t-value="o._evidence_images()"/>
+                <div t-if="photos">
+                    <strong>Photos</strong>
+                    <div t-foreach="photos" t-as="photo" class="mt-2" style="page-break-inside: avoid">
+                        <img t-att-src="photo['src']" t-att-alt="photo['name']" style="max-width: 100%; max-height: 320px"/>
+                        <div class="text-muted small" t-out="photo['name']"/>
+                    </div>
                 </div>
             </div>
         </t>

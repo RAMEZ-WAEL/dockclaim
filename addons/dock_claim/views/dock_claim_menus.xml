@@ -18,7 +18,12 @@
               action="action_dock_claim_loss" sequence="35"/>
     <menuitem id="menu_dock_claim_payments" name="Payments to Check" parent="menu_dock_claim_root"
               action="action_dock_claim_open_payments_to_check" sequence="37" groups="group_settlement_accountant"/>
-    <menuitem id="menu_dock_claim_analysis" name="Analysis" parent="menu_dock_claim_root"
-              action="action_dock_claim_analysis" sequence="40"
+    <menuitem id="menu_dock_claim_reporting" name="Reporting" parent="menu_dock_claim_root" sequence="40"
               groups="group_claim_approver,group_settlement_accountant"/>
+    <menuitem id="menu_dock_claim_analysis" name="Claim Analysis" parent="menu_dock_claim_reporting"
+              action="action_dock_claim_analysis" sequence="10"/>
+    <menuitem id="menu_dock_claim_supplier_report" name="Supplier Discrepancies" parent="menu_dock_claim_reporting"
+              action="action_dock_claim_supplier_report" sequence="20"/>
+    <menuitem id="menu_dock_claim_print_exposure" name="Exposure and Aging (PDF)" parent="menu_dock_claim_reporting"
+              action="action_dock_claim_print_exposure" sequence="30"/>
 </odoo>

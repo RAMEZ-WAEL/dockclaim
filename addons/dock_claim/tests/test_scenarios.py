@@ -63,7 +63,7 @@ class TestReferenceCase(DockClaimCommon):
         claim = claim.sudo()
         claim.credit_note_ids.with_user(self.accountant).action_post()
         self.assertEqual((claim.state, claim.credit_state), ("settled", "open"))
-        self.assertAlmostEqual(claim.amount_open_credit, 33.0)
+        self.assertAlmostEqual(claim.amount_open_credit, 30.0, msg="untaxed")
 
         next_bill = self._bill(self._purchase([(self.nut, 100, 1.0)]))
         payable = claim.credit_note_ids.line_ids.filtered(lambda line: line.account_type == "liability_payable")

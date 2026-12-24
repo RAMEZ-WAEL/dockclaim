@@ -44,9 +44,11 @@ class TestOverview(DockClaimCommon):
                     records = self.env[card["res_model"]].with_user(user).search(card["domain"])
                     self.assertEqual(card["count"], len(records))
                     if "amount" in card:
-                        field = {"exposure": "exposure_amount", "recovery": "amount_recovered"}.get(
-                            key, "amount_company"
-                        )
+                        field = {
+                            "exposure": "exposure_amount",
+                            "recovery": "amount_recovered",
+                            "payments": "amount_residual",
+                        }.get(key, "amount_company")
                         self.assertAlmostEqual(card["amount"], sum(records.mapped(field)))
 
     def test_values_against_the_native_documents(self):
@@ -64,8 +66,90 @@ class TestOverview(DockClaimCommon):
         self.assertEqual((supplier["claimed"], supplier["recovered"]), (60.0, 30.0))
         self.assertEqual([row["id"] for row in overview["deadlines"]], [self.submitted.id])
 
+    def test_result_figures(self):
+        cards, _overview = self._cards(self.approver)
+        # Billed: 30.00 with an unclaimed shortage and three times 200.00. Claimed: three times 30.00.
+        self.assertEqual((cards["discrepancy"]["billed"], cards["discrepancy"]["claimed"]), (630.0, 90.0))
+        self.assertAlmostEqual(cards["discrepancy"]["rate"], 90.0 / 630.0)
+        self.settled._workflow_write({"submitted_on": self.settled.settled_on - timedelta(days=6)})
+        self.env.flush_all()
+        self.assertAlmostEqual(self._cards(self.approver)[0]["days_to_settle"]["days"], 6.0)
+
+    def test_no_result_is_not_shown_as_zero(self):
+        company = self.env["res.company"].create({"name": "Quiet Ltd"})
+        self.approver.company_ids += company
+        claims = self.env["dock.claim"].with_user(self.approver).with_context(allowed_company_ids=company.ids)
+        overview = claims.get_overview()
+        cards = {card["key"]: card for card in overview["cards"]}
+        self.assertIsNone(cards["recovery"]["rate"])
+        self.assertIsNone(cards["days_to_settle"]["days"])
+        self.assertIsNone(cards["discrepancy"]["rate"])
+        self.assertEqual(overview["exposure"]["total"], 0.0)
+
+    def test_exposure_counts_every_unit_once(self):
+        """Follow 60.00 of claimed goods through the parts. The total falls only when money really comes back."""
+
+        def parts():
+            self.env.invalidate_all()
+            exposure = self._cards(self.approver)[1]["exposure"]
+            for part in exposure["parts"]:
+                records = self.env[part["res_model"]].with_user(self.approver).search(part["domain"])
+                self.assertEqual(part["count"], len(records))
+            self.assertAlmostEqual(exposure["total"], sum(part["amount"] for part in exposure["parts"]))
+            return [part["amount"] for part in exposure["parts"]]
+
+        def payable(moves):
+            return moves.line_ids.filtered(lambda line: line.account_id.account_type == "liability_payable")
+
+        # The credit note of the settled claim was used on its own bill when it was posted.
+        self.assertEqual(parts(), [12.0, 60.0, 0.0])
+        self._claim(self.unclaimed_receipt, [(self.nut, "shortage", 4)]).action_submit()
+        self.assertEqual(parts(), [0.0, 72.0, 0.0])
+        self.approved.sudo().credit_note_ids.with_user(self.accountant).action_post()
+        self.assertEqual(parts(), [0.0, 42.0, 0.0])
+
+        # A bill that was paid before anybody looked at the goods: its credit note has nothing left to settle.
+        _order, _receipt, bill, claim = self._short_and_damaged()
+        self.env["account.payment.register"].with_user(self.accountant).with_context(
+            active_model="account.move", active_ids=bill.ids
+        ).create({}).action_create_payments()
+        claim.action_submit()
+        claim.with_user(self.approver).action_approve()
+        self.assertEqual(parts(), [0.0, 72.0, 0.0])
+        credit_note = claim.sudo().credit_note_ids
+        credit_note.with_user(self.accountant).action_post()
+        self.assertEqual(parts(), [0.0, 42.0, 30.0])
+        next_order = self._purchase([(self.bolt, 100, 2.0)])
+        self._receive(next_order)
+        payable(credit_note | self._bill(next_order)).with_user(self.accountant).reconcile()
+        self.assertEqual(parts(), [0.0, 42.0, 0.0])
+
+    def test_aging_puts_every_open_claim_in_one_bucket(self):
+        now = fields.Datetime.now()
+        self.submitted._workflow_write({"submitted_on": now - timedelta(days=7)})
+        self.approved._workflow_write({"submitted_on": now - timedelta(days=45)})
+        for user in (self.clerk, self.approver):
+            aging = self._cards(user)[1]["aging"]
+            with self.subTest(user=user.login):
+                self.assertEqual([bucket["count"] for bucket in aging], [0, 1, 0, 1])
+                found = [self.env["dock.claim"].search(bucket["domain"]) for bucket in aging]
+                self.assertEqual(found[1] | found[3], self.submitted | self.approved)
+        self.assertEqual([bucket["amount"] for bucket in aging], [0.0, 30.0, 0.0, 30.0])
+
+    def test_payments_card_is_for_the_accountant(self):
+        payment = (
+            self.env["account.payment"]
+            .with_user(self.accountant)
+            .create({"payment_type": "outbound", "partner_type": "supplier", "partner_id": self.supplier.id, "amount": 9000})
+        )
+        payment.action_post()
+        self.assertEqual(self._cards(self.accountant)[0]["payments"]["count"], 1)
+        self.assertNotIn("payments", self._cards(self.approver)[0])
+
     def test_clerk_gets_no_amount(self):
         cards, overview = self._cards(self.clerk)
+        self.assertIsNone(overview["exposure"])
+        self.assertFalse([bucket for bucket in overview["aging"] if "amount" in bucket])
         self.assertFalse([key for key, card in cards.items() if "amount" in card or "rate" in card])
         self.assertFalse(overview["suppliers"])
         self.assertNotIn("to_credit", cards)

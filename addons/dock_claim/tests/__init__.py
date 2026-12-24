@@ -10,5 +10,6 @@ from . import test_replacement
 from . import test_report
 from . import test_scenarios
 from . import test_settlement
+from . import test_statements
 from . import test_ui
 from . import test_workflow

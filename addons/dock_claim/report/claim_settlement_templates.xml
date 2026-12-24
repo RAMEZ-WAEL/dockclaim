@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Internal: what was claimed, and what every document really brought back. -->
+    <template id="report_claim_settlement_document">
+        <t t-call="web.external_layout">
+            <t t-set="layout_document_title">Settlement of Claim <span t-field="o.name"/></t>
+            <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': o.company_currency_id}"/>
+            <div class="page">
+                <div class="row mb-3" id="informations">
+                    <div class="col-4">
+                        <strong>Supplier</strong>
+                        <div t-field="o.partner_id.name"/>
+                    </div>
+                    <div class="col-2">
+                        <strong>Our order</strong>
+                        <div t-field="o.purchase_id.name"/>
+                    </div>
+                    <div class="col-2">
+                        <strong>Receipt</strong>
+                        <div t-field="o.picking_id.name"/>
+                    </div>
+                    <div class="col-2">
+                        <strong>Asked for</strong>
+                        <div t-field="o.resolution"/>
+                    </div>
+                    <div class="col-2">
+                        <strong>Status</strong>
+                        <div t-field="o.state"/>
+                    </div>
+                </div>
+                <table class="table table-sm table-borderless mb-4">
+                    <tr>
+                        <td>Submitted</td>
+                        <td><span t-field="o.submitted_on" t-options="{'widget': 'date'}"/> <span t-field="o.requester_id.name"/></td>
+                        <td>Decided</td>
+                        <td><span t-field="o.decided_on" t-options="{'widget': 'date'}"/> <span t-field="o.decided_by_id.name"/></td>
+                        <td>Settled</td>
+                        <td>
+                            <t t-if="o.settled_on">
+                                <span t-field="o.settled_on" t-options="{'widget': 'date'}"/>
+                                (<span t-field="o.days_to_settle"/> days)
+                            </t>
+                            <t t-else="">not yet</t>
+                        </td>
+                    </tr>
+                </table>
+
+                <h4>Goods</h4>
+                <table class="table table-sm o_main_table table-borderless">
+                    <thead style="display: table-header-group">
+                        <tr>
+                            <th>Product</th>
+                            <th>Problem</th>
+                            <th class="text-end">Claimed</th>
+                            <th class="text-end">Sent back</th>
+                            <th class="text-end">Credited</th>
+                            <th class="text-end">Replaced</th>
+                            <th class="text-end">Open</th>
+                            <th class="text-end">Claimed value</th>
+                            <th class="text-end">Recovered</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="o._settlement_rows()" t-as="row" style="page-break-inside: avoid">
+                            <td><span t-field="row['line'].product_id"/> <span class="text-muted">(<span t-field="row['line'].uom_id"/>)</span></td>
+                            <td><span t-field="row['line'].kind"/></td>
+                            <td class="text-end"><span t-field="row['line'].quantity"/></td>
+                            <td class="text-end">
+                                <span t-if="row['line'].requires_return" t-out="row['returned']" t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/>
+                                <span t-else="" class="text-muted">never arrived</span>
+                            </td>
+                            <td class="text-end"><span t-out="row['credited']" t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/></td>
+                            <td class="text-end"><span t-out="row['replaced']" t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/></td>
+                            <td class="text-end"><span t-out="row['open']" t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/></td>
+                            <td class="text-end"><span t-out="row['claimed_value']" t-options="money"/></td>
+                            <td class="text-end"><span t-out="row['recovered_value']" t-options="money"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="row justify-content-end" style="page-break-inside: avoid">
+                    <div class="col-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td>Claimed, untaxed</td>
+                                <td class="text-end"><span t-field="o.amount_company"/></td>
+                            </tr>
+                            <tr>
+                                <td>Recovered</td>
+                                <td class="text-end"><span t-field="o.amount_recovered"/></td>
+                            </tr>
+                            <tr>
+                                <td>Still disputed</td>
+                                <td class="text-end"><span t-field="o.amount_disputed"/></td>
+                            </tr>
+                            <tr class="border-top">
+                                <td>Credit booked, not used yet</td>
+                                <td class="text-end"><span t-field="o.amount_open_credit"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <h4>Documents</h4>
+                <p t-if="not (o.return_picking_ids or o.replacement_picking_ids or o.credit_note_ids)">None yet.</p>
+                <table t-else="" class="table table-sm table-borderless">
+                    <thead style="display: table-header-group">
+                        <tr>
+                            <th>Document</th>
+                            <th>Reference</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th class="text-end">Amount incl. tax</th>
+                            <th class="text-end">Not reconciled</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="[('Return', o.return_picking_ids), ('Replacement', o.replacement_picking_ids)]" t-as="group">
+                            <tr t-foreach="group[1]" t-as="picking" style="page-break-inside: avoid">
+                                <td>
+                                    <t t-if="group[0] == 'Return'">Return</t>
+                                    <t t-else="">Replacement</t>
+                                </td>
+                                <td><span t-field="picking.name"/></td>
+                                <td><span t-field="picking.date_done" t-options="{'widget': 'date'}"/></td>
+                                <td><span t-field="picking.state"/></td>
+                                <td/>
+                                <td/>
+                            </tr>
+                        </t>
+                        <tr t-foreach="o.credit_note_ids" t-as="move" style="page-break-inside: avoid">
+                            <td>Credit note</td>
+                            <td><span t-out="move.name or 'Draft'"/></td>
+                            <td><span t-field="move.date"/></td>
+                            <td><span t-field="move.state"/></td>
+                            <td class="text-end"><span t-field="move.amount_total"/></td>
+                            <td class="text-end"><span t-if="move.state == 'posted'" t-field="move.amount_residual"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p t-if="o.decision_reason"><strong>Decision note:</strong> <span t-field="o.decision_reason"/></p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_claim_settlement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="dock_claim.report_claim_settlement_document"/>
+            </t>
+        </t>
+    </template>
+</odoo>

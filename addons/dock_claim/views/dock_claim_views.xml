@@ -7,6 +7,7 @@
             <form string="Supplier Claim">
                 <field name="workflow_state" invisible="1"/>
                 <field name="is_late" invisible="1"/>
+                <field name="needs_evidence" invisible="1"/>
                 <field name="company_id" invisible="1"/>
                 <field name="currency_id" invisible="1"/>
                 <field name="company_currency_id" invisible="1"/>
@@ -53,6 +54,10 @@
                      invisible="not is_late or workflow_state not in ('draft', 'submitted')">
                     The supplier deadline (<field name="deadline_date" class="oe_inline" readonly="1"/>) has passed.
                     An approver can only accept this claim as an exception, with a reason.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="not needs_evidence or workflow_state != 'submitted'">
+                    Damaged or wrong goods are claimed without a photo. Suppliers often ask for one before they accept.
                 </div>
                 <div class="alert alert-danger mb-0" role="alert" invisible="document_state != 'missing'">
                     A return, credit note or replacement of this claim was cancelled, deleted or completed short. Part
@@ -136,8 +141,12 @@
                                 </list>
                             </field>
                             <field name="description" nolabel="1"
-                                   placeholder="Describe what the team found when unloading. Attach photos in the chatter."
+                                   placeholder="Describe what the team found when unloading."
                                    readonly="workflow_state != 'draft'"/>
+                            <group>
+                                <field name="evidence_ids" widget="many2many_binary" string="Photos for the supplier"
+                                       readonly="workflow_state not in ('draft', 'submitted', 'approved')"/>
+                            </group>
                             <group class="oe_subtotal_footer"
                                    groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant">
                                 <field name="amount_untaxed"/>
