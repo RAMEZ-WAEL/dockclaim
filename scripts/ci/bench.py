@@ -167,10 +167,10 @@ def measure(name, function, prepare=lambda: None):
         cr.rollback()
         env.invalidate_all()
     slowest = rows(
-        """SELECT mean_exec_time, left(regexp_replace(query, '\\s+', ' ', 'g'), 300) FROM pg_stat_statements
+        """SELECT total_exec_time, calls, left(regexp_replace(query, '\\s+', ' ', 'g'), 300) FROM pg_stat_statements
             WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
-            ORDER BY mean_exec_time DESC LIMIT 1"""
-    )[0]
+            ORDER BY total_exec_time DESC LIMIT 3"""
+    )
     result = {
         "name": name,
         "runs": len(durations),
@@ -179,8 +179,7 @@ def measure(name, function, prepare=lambda: None):
         "max_ms": round(max(durations), 1),
         "sql_ms": round(statistics.median(sql_ms), 1),
         "queries": queries,
-        "slowest_statement_ms": round(slowest[0], 1),
-        "slowest_statement": slowest[1],
+        "slowest_statements": [{"ms": round(ms, 1), "calls": calls, "sql": sql} for ms, calls, sql in slowest],
     }
     volume["measures"].append(result)
     print(f"  {name:<48}{result['median_ms']:>10,.1f} ms{result['queries']:>6} queries", flush=True)
@@ -374,7 +373,7 @@ def table_text(document):
         ("Short lines", "short_lines"),
         ("Claims", "claims"),
         ("Database size, MB", "database_mb"),
-        ("Peak memory of Odoo, MB", "odoo_peak_mb"),
+        ("Peak resident memory of Odoo, MB", "odoo_peak_mb"),
     ):
         lines.append(f"{label:<44}" + "".join(f"{entry[key]:>28,}" for entry in volumes))
     for table in COPIED:
@@ -382,10 +381,11 @@ def table_text(document):
     lines += [
         f"{entry['lines']:,} lines NOT RUN: {entry['skipped']}" for entry in document["volumes"] if "skipped" in entry
     ]
-    lines += ["", f"Slowest statement in the last run of every operation at {volumes[-1]['lines']:,} lines"]
+    lines += ["", f"Slowest statements in the last run of every operation at {volumes[-1]['lines']:,} lines"]
     for result in volumes[-1]["measures"]:
-        lines.append(f"  {result['name']}: {result['slowest_statement_ms']:,.1f} ms of {result['median_ms']:,.1f} ms")
-        lines.append(f"    {result['slowest_statement'][:200]}")
+        lines.append(f"  {result['name']}, {result['median_ms']:,.1f} ms")
+        for statement in result["slowest_statements"]:
+            lines.append(f"  {statement['ms']:>10,.1f} ms in {statement['calls']} calls: {statement['sql'][:180]}")
     return "\n".join([*lines, "", *document["plans"]]) + "\n"
 
 
@@ -406,6 +406,7 @@ receipt = purchase_short()
 cr.commit()
 
 document = {"environment": environment(), "method": METHOD, "volumes": [], "plans": []}
+guarded = [("id", "in", receipt.purchase_id.order_line.ids)]
 for lines in VOLUMES:
     volume = {"lines": lines}
     document["volumes"].append(volume)
@@ -422,12 +423,12 @@ for lines in VOLUMES:
     volume["database_mb"] = value("SELECT pg_database_size(current_database())") // MB
     volume["claims"] = value("SELECT count(*) FROM dock_claim")
     volume["rows"] = {copied: value(f"SELECT count(*) FROM {copied}") for copied in COPIED}
-
-document["plans"] = [
-    explain("Plan of the guard lookup", env["dock.claim.exposure"], [("id", "in", receipt.purchase_id.order_line.ids)]),
-    explain("\nPlan of the shortage list", env["dock.claim.exposure"], SHORTAGE_DOMAIN),
-]
-cr.rollback()
-(ARTIFACTS / "bench.json").write_text(json.dumps(document, indent=1) + "\n")
-(ARTIFACTS / "bench.txt").write_text(table_text(document))
+    document["plans"] = [
+        explain("Plan of the guard lookup", env["dock.claim.exposure"], guarded),
+        explain("\nPlan of the shortage list", env["dock.claim.exposure"], SHORTAGE_DOMAIN),
+    ]
+    cr.rollback()
+    # After every volume, so that a stop at the next one loses nothing.
+    (ARTIFACTS / "bench.json").write_text(json.dumps(document, indent=1) + "\n")
+    (ARTIFACTS / "bench.txt").write_text(table_text(document))
 print("\n" + table_text(document))

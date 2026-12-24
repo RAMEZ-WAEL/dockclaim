@@ -161,7 +161,12 @@ cmd_test() { run_check test scripts/ci/run_tests.sh "$@"; }
 cmd_lint() { run_check lint scripts/ci/lint.sh; }
 cmd_lifecycle() { run_check lifecycle scripts/ci/lifecycle.sh; }
 cmd_mutants() { run_check mutants scripts/ci/mutants.sh; }
-cmd_bench() { run_check bench scripts/ci/bench.sh "$@"; }
+# About 13 minutes with the default volumes, 4 with VOLUMES="10000 100000".
+cmd_bench() {
+    local volumes
+    read -r -a volumes <<< "${VOLUMES:-$*}"
+    run_check bench scripts/ci/bench.sh "${volumes[@]}"
+}
 
 # Not a part of `verify`: a source package does not contain the release before it.
 cmd_upgrade() {

@@ -10,7 +10,7 @@ test: ## Run the automated tests in a fresh database
 lint: ## Run the static checks
 lifecycle: ## Check install, repeated seeding, restart and module update
 mutants: ## Remove safeguards one by one and check that the tests notice
-bench: ## Measure speed and memory with 10,000 to 500,000 order lines
+bench: ## Measure speed and memory with 10,000 to 500,000 order lines (VOLUMES)
 flake: ## Repeat a browser test under processor limits (RUNS, CPUS, TOUR)
 a11y: ## Scan every screen for accessibility problems, as every role
 upgrade: ## Update the previous release with data in it (ZIP=path of its package)
