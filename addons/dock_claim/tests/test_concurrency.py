@@ -3,7 +3,6 @@ import time
 from unittest.mock import patch
 
 import psycopg2
-
 from odoo import SUPERUSER_ID, api
 from odoo.exceptions import UserError
 from odoo.orm.registry import DummyRLock, Registry
@@ -12,6 +11,11 @@ from odoo.tests import tagged
 from odoo.tools import mute_logger
 
 from .common import DockClaimCommon
+
+
+def is_blocked(cr, pid):
+    cr.execute("SELECT count(*) FROM pg_locks WHERE pid = %s AND NOT granted", [pid])
+    return cr.fetchone()[0]
 
 
 @tagged("post_install", "-at_install")
@@ -83,10 +87,6 @@ class TestConcurrency(DockClaimCommon):
         first_ready, second_started, second_done = (threading.Event() for _event in range(3))
         outcome, attempts, pids = {}, [], {}
 
-        def is_blocked(cr):
-            cr.execute("SELECT count(*) FROM pg_locks WHERE pid = %s AND NOT granted", [pids["second"]])
-            return cr.fetchone()[0]
-
         def run_first():
             with self.registry.cursor() as cr:
                 try:
@@ -96,7 +96,7 @@ class TestConcurrency(DockClaimCommon):
                     first_ready.set()
                     second_started.wait(20)
                     deadline = time.monotonic() + 20
-                    while must_wait and not is_blocked(cr):
+                    while must_wait and not is_blocked(cr, pids["second"]):
                         if time.monotonic() > deadline:
                             raise AssertionError("the second transaction never had to wait")
                         time.sleep(0.02)

@@ -140,7 +140,9 @@ class TestOverview(DockClaimCommon):
         payment = (
             self.env["account.payment"]
             .with_user(self.accountant)
-            .create({"payment_type": "outbound", "partner_type": "supplier", "partner_id": self.supplier.id, "amount": 9000})
+            .create(
+                {"payment_type": "outbound", "partner_type": "supplier", "partner_id": self.supplier.id, "amount": 9000}
+            )
         )
         payment.action_post()
         self.assertEqual(self._cards(self.accountant)[0]["payments"]["count"], 1)

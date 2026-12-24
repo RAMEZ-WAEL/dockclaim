@@ -216,9 +216,7 @@ class TestPayments(DockClaimCommon):
         """Odoo Enterprise with the Accounting app: a payment method without outstanding account books nothing."""
         lines = self._journal("bank").outbound_payment_method_line_ids
         lines.payment_account_id = False
-        return patch.object(
-            type(self.env["account.move"]), "_get_invoice_in_payment_state", lambda _self: "in_payment"
-        )
+        return patch.object(type(self.env["account.move"]), "_get_invoice_in_payment_state", lambda _self: "in_payment")
 
     def test_payment_without_a_journal_entry_respects_the_hold(self):
         with self._without_entries():

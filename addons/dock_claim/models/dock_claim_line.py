@@ -80,9 +80,7 @@ class DockClaimLine(models.Model):
         store=True,
         help="Units of an approved replacement claim without an active replacement transfer.",
     )
-    qty_replaced = fields.Float(
-        string="Replaced", digits="Product Unit", compute="_compute_qty_replaced", store=True
-    )
+    qty_replaced = fields.Float(string="Replaced", digits="Product Unit", compute="_compute_qty_replaced", store=True)
 
     _quantity_positive = models.Constraint("CHECK(quantity > 0)", "The claimed quantity must be greater than zero.")
     _one_line_per_problem = models.Constraint(

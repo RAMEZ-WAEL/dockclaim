@@ -27,7 +27,9 @@ class AccountPaymentRegister(models.TransientModel):
                     "dock_claim_hold": {
                         "message": self.env._(
                             "Under an open supplier claim and not payable yet: %s. The rest can be paid now.",
-                            ", ".join(f"{bill.name} {bill.currency_id.format(amount)}" for bill, amount in held.items()),
+                            ", ".join(
+                                f"{bill.name} {bill.currency_id.format(amount)}" for bill, amount in held.items()
+                            ),
                         ),
                         "level": "warning",
                     },
@@ -79,6 +81,7 @@ class AccountPaymentRegister(models.TransientModel):
                     and line.parent_state == "posted"
                     and not line.reconciled
                 )
+                lines = payment_lines | others
                 for account in payment_lines.account_id:
-                    (payment_lines | others).filtered(lambda line, account=account: line.account_id == account).reconcile()
+                    lines.filtered(lambda line, account=account: line.account_id == account).reconcile()
         return super()._reconcile_payments(to_process, edit_mode)

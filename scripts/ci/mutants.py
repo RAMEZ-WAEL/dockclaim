@@ -329,8 +329,9 @@ def run(number, mutant):
     target.write_text(code.replace(original, replacement))
     database = f"mutant_{number}"
     recreate_database(database, TEMPLATE)
-    # Python is read at start. Data files need a module update.
-    update = ["-u", "dock_claim"] if path.endswith(".xml") else []
+    # Python is read at start. Data files and database constraints only change with a module update.
+    in_database = path.endswith(".xml") or original.startswith(("WHERE ", "CHECK", "UNIQUE"))
+    update = ["-u", "dock_claim"] if in_database else []
     _status, log = odoo(database, *update, "--test-tags", f"/dock_claim:{tests}", addons=addons)
     summary = SUMMARY.search(log)
     if not summary or not int(summary[3]):
@@ -339,18 +340,21 @@ def run(number, mutant):
 
 
 def main():
+    # Without arguments all of them. Words select mutants by title, to repeat a few after a change.
+    words = [word.lower() for word in sys.argv[1:]]
+    mutants = [mutant for mutant in MUTANTS if not words or any(word in mutant[0].lower() for word in words)]
     shutil.rmtree(WORK, ignore_errors=True)
     status, log = install_template(TEMPLATE)
     if status:
         sys.exit("FAIL: installation\n" + log[-3000:])
     broken = 0
     with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
-        for title, failures, details in pool.map(run, range(len(MUTANTS)), MUTANTS):
+        for title, failures, details in pool.map(run, range(len(mutants)), mutants):
             verdict = "INVALID " if failures is None else "caught  " if failures else "SURVIVED"
             broken += not failures
             print(f"{verdict}  {title} ({details})", flush=True)
-    print(f"{len(MUTANTS) - broken} of {len(MUTANTS)} removed safeguards were caught")
-    sys.exit(broken > 0)
+    print(f"{len(mutants) - broken} of {len(mutants)} removed safeguards were caught")
+    sys.exit(broken > 0 or not mutants)
 
 
 main()

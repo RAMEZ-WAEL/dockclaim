@@ -41,9 +41,7 @@ class DockClaimAllocation(models.Model):
         store=True,
         help="Units without an active credit note. Zero once the claim is closed.",
     )
-    qty_replaced = fields.Float(
-        string="Replaced", digits="Product Unit", compute="_compute_credit_status", store=True
-    )
+    qty_replaced = fields.Float(string="Replaced", digits="Product Unit", compute="_compute_credit_status", store=True)
     is_credited = fields.Boolean(compute="_compute_credit_status", store=True, help="The credit note is posted.")
     is_resolved = fields.Boolean(
         compute="_compute_credit_status", store=True, help="The credit note is posted or every unit was replaced."

@@ -6,7 +6,7 @@ from .common import DockClaimCommon
 
 @tagged("post_install", "-at_install")
 class TestReplacement(DockClaimCommon):
-    """The supplier sends the goods again instead of crediting them. The bill stays, the hold lasts until they arrive."""
+    """The supplier sends the goods again. The bill stays, and the hold lasts until they arrive."""
 
     def setUp(self):
         super().setUp()

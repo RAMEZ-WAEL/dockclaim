@@ -1,16 +1,17 @@
 import base64
 import io
 
-from PIL import Image
-
 from odoo import Command, fields
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, tagged
 from odoo.tools.pdf import PdfFileReader
+from PIL import Image
 
 from .common import DockClaimCommon
 
-LONG_NAME = "Harbor and Hinterland Precision Fasteners, Bearings and Industrial Consumables Trading Company (Holding) Ltd"
+LONG_NAME = (
+    "Harbor and Hinterland Precision Fasteners, Bearings and Industrial Consumables Trading Company (Holding) Ltd"
+)
 
 
 def photo(color="red"):
@@ -68,12 +69,14 @@ class TestStatements(StatementCommon):
 
     def test_exposure_statement_is_refused_without_the_role_or_the_company(self):
         foreign = self.env["res.company"].create({"name": "Somebody Else"})
-        for user, company in (
-            (self.clerk, self.company_a),
-            (self.employee, self.company_a),
-            (self.approver, foreign),
+        no_role = "do not have the role required to see the amounts"
+        for user, company, reason in (
+            (self.clerk, self.company_a, no_role),
+            (self.employee, self.company_a, no_role),
+            (self.approver, foreign, "do not work for all of the selected companies"),
         ):
-            with self.subTest(user=user.login), self.assertRaises(AccessError):
+            # Field groups would refuse as well. The message shows that the report itself decided.
+            with self.subTest(user=user.login), self.assertRefused(reason, AccessError):
                 self._html("report_exposure", company, user)
 
     def test_exposure_statement_separates_companies_and_currencies(self):
@@ -87,9 +90,7 @@ class TestStatements(StatementCommon):
         self.assertEqual(statement["currency"], self.env.ref("base.EUR"))
         self.assertFalse(statement["claims"])
         self.assertEqual(statement["exposure"]["total"], 0.0)
-        action = claims.with_context(
-            allowed_company_ids=(self.company_a | euro_company).ids
-        ).action_print_exposure()
+        action = claims.with_context(allowed_company_ids=(self.company_a | euro_company).ids).action_print_exposure()
         self.assertEqual(action["context"]["active_ids"], (self.company_a | euro_company).ids)
 
     # Supplier discrepancy analysis ---------------------------------------
@@ -122,7 +123,9 @@ class TestStatements(StatementCommon):
         self.assertFalse(self.env["dock.claim"].search(rows[1].action_open_claims()["domain"]))
 
     def test_supplier_analysis_ignores_what_cannot_be_short(self):
-        service = self.env["product.product"].create({"name": "Freight", "type": "service", "purchase_method": "purchase"})
+        service = self.env["product.product"].create(
+            {"name": "Freight", "type": "service", "purchase_method": "purchase"}
+        )
         order = self._purchase([(self.bolt, 10, 2.0), (service, 1, 500.0)])
         self._receive(order, {self.bolt: 10})
         self._bill(order)
@@ -213,8 +216,10 @@ class TestStatementLayout(HttpCase, StatementCommon):
         receipt = self._receive(order, dict.fromkeys(products, 8))
         self._bill(order)
         claim = self._claim(receipt, [(product, "shortage", 2) for product in products])
-        evidence = self.env["ir.attachment"].with_user(self.clerk).create(
-            {"name": "pallet.jpg", "datas": base64.b64encode(photo()), "res_model": "dock.claim", "res_id": 0}
+        evidence = (
+            self.env["ir.attachment"]
+            .with_user(self.clerk)
+            .create({"name": "pallet.jpg", "datas": base64.b64encode(photo()), "res_model": "dock.claim", "res_id": 0})
         )
         claim.with_user(self.clerk).evidence_ids = evidence
         claim.action_submit()
