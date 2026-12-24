@@ -6,8 +6,11 @@
 
 A supplier bills 100 units. The dock counts 90, and 5 of them are broken. Odoo has a receipt, a return and a vendor credit
 note, but nothing connects them, so the bill is easily paid in full. With DockClaim the dock clerk raises a claim on the
-receipt, a buyer approves it, and Odoo creates the return and the credit note together. Until the credit note is posted,
-the disputed part of the bill cannot be paid.
+receipt, a buyer approves it, and Odoo creates the return and the credit note together. 5 units go back, 15 are credited,
+and until then the disputed part of the bill cannot be paid.
+
+**In one minute:** [the film](docs/img/main-flow.mp4) · [the case study](docs/case-study.md) ·
+[what the tests prove](docs/verification.md)
 
 ## Quick start
 
@@ -30,14 +33,16 @@ Everything listens on 127.0.0.1 and no e-mail leaves the machine. All names and 
 | `employee` | No claim role, is refused |
 | `clerk.south`, `approver.south` | The second company |
 
-The [three-minute walkthrough](docs/demo-script.md) shows the main path, a refused payment and a refused approval. There is
-also a [silent recording](docs/img/main-flow.mp4) of it.
+The [three-minute walkthrough](docs/demo-script.md) shows the main path, a refused payment and a refused approval.
+Installing the addon in your own Odoo is described in [installation.md](docs/installation.md).
 
 | The server refuses to approve goods that arrived later | The native credit note after approval |
 | --- | --- |
 | ![Blocked approval](docs/img/blocked-approval.png) | ![Vendor credit note](docs/img/vendor-credit-note.png) |
 | **The disputed part of the bill cannot be paid** | **Settled, because both documents are done** |
 | ![Payment hold](docs/img/payment-hold.png) | ![Settled claim](docs/img/settled-claim.png) |
+| **Exactly the broken serial numbers go back** | **Which supplier is the problem?** |
+| ![Serial numbers](docs/img/serial-numbers.png) | ![Supplier discrepancies](docs/img/supplier-discrepancies.png) |
 
 ## How it works
 
@@ -47,7 +52,7 @@ flowchart LR
     B[Vendor bill<br/>100 units] --> C
     C -->|submit| H[Units reserved<br/>payment on hold]
     H -->|approve| T[Return transfer<br/>5 units]
-    H -->|approve| N[Vendor credit note<br/>15 units]
+    H -->|approve| N[Vendor credit note<br/>or replacement goods<br/>15 units]
     T --> S[Settled]
     N --> S
 ```
@@ -59,8 +64,14 @@ What makes it more than a status field:
 - **Settled means settled.** The status is calculated from the return and the credit note. If one is cancelled, the claim
   reopens and can repair itself. [Why](docs/adr/0002-derive-settlement-from-documents.md)
 - **Late is not missing.** Goods on an open backorder cannot be claimed.
+- **The undisputed part stays payable.** For one bill, several bills, instalments and payments that are matched later.
+  [What is guaranteed, and what is not](docs/accounting-flow.md#what-the-payment-hold-guarantees)
 - **Four eyes.** Nobody approves their own claim, and rules are enforced on the server, not by hiding buttons.
-- **Real purchasing cases.** Several bills per order, units of measure, currencies, partial acceptance, supplier deadlines.
+- **Real purchasing cases.** Serial numbers, replacement goods, surplus deliveries, several bills per order, units of
+  measure, currencies, discounts, tax-included prices, partial acceptance, supplier deadlines.
+
+Odoo Enterprise has 3-way matching, which warns before a bill is paid. DockClaim starts after the warning: it gets the
+money back. The [case study](docs/case-study.md#what-standard-odoo-gives-and-what-it-does-not) compares them.
 
 ## Tests
 
@@ -83,31 +94,32 @@ The results of the last run are in [docs/verification.md](docs/verification.md).
 
 | | |
 | --- | --- |
-| [Product brief](docs/product-brief.md) | Actors, rules, states, permissions, requirement-to-test map |
-| [Architecture](docs/architecture.md) | Data model, approval sequence, security layers |
+| [Case study](docs/case-study.md) | The problem, the hard parts, bugs worth telling |
+| [Product brief](docs/product-brief.md) | Actors, rules, states, permission matrix, requirement-to-test map |
+| [Accounting flow](docs/accounting-flow.md) | The reference case with journal entries, guarantees of the payment hold |
+| [Workflows](docs/workflows.md) | Diagrams of the process, races and failures |
+| [Architecture](docs/architecture.md) | Database diagram, approval sequence, security layers, decision records |
+| [Figures](docs/metrics.md) | Definition of every number on the overview |
+| [Benchmarks](docs/benchmarks.md) | Speed, queries and memory at three data volumes |
+| [Installation](docs/installation.md) | Demo, own Odoo, update, uninstall, troubleshooting |
+| [Verification](docs/verification.md) | Results of the last complete run |
 | [Selection](docs/selection.md) | Market sample, compared ideas, existing modules |
-| [Sample claim notice](docs/sample-claim-notice.pdf) | The PDF a supplier receives |
+| Sample PDFs | [Claim notice](docs/sample-claim-notice.pdf), [settlement](docs/sample-claim-settlement.pdf), [exposure and aging](docs/sample-exposure.pdf) |
+| [Changelog](CHANGELOG.md) | What changed between the releases |
 
 ## Limitations
 
-- The payment hold works when a payment is matched to a bill, whichever way that happens. Money sent to a supplier without
-  naming a bill cannot be recognised. A grouped payment that includes a disputed bill may be refused as a whole.
-- A claim needs a validated receipt and goods that were billed. Kits are refused with a message.
+- The payment hold covers what is recorded in Odoo. A payment that names no bill is reported, not refused, and a transfer
+  made only at the bank is invisible.
+- A claim needs a validated receipt and goods that were billed. Kits are refused with a message, because they are billed
+  as one product and received as several.
+- Payments without a journal entry exist only in Odoo Enterprise. The hold covers them, but it was tested in Community.
 - With receipts in two or three steps, returns leave from where the goods are. A shortage found in a later step needs the
   receipt to be corrected first.
 - Deadlines count in UTC days.
 - The speed was measured on synthetic data on one machine. PostgreSQL's JIT is off in the Compose files. With JIT on, the
   shortage list is much slower at that volume.
 - The GitHub Actions workflow was checked with actionlint, and its commands were run locally. It has not run on GitHub.
-
-## Troubleshooting
-
-| Problem | Solution |
-| --- | --- |
-| `port ... is in use` | Change `HTTP_PORT` in `.env` and run `make demo` again |
-| `the Docker daemon is not reachable` | Start Docker, or add your user to the `docker` group |
-| Odoo does not become healthy | `make logs` shows the server log |
-| You want a fresh demo | `make clean`, then `make demo` |
 
 ## License
 

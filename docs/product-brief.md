@@ -21,15 +21,21 @@ The bill is paid in full. Weeks later the supplier refuses the claim because its
 
 - Claims for short delivery, damaged goods and wrong items on validated purchase receipts
 - Native return and native vendor credit notes, created together at approval
-- Payment hold for the disputed part of a bill
-- Supplier deadlines, reminders and a claim notice as PDF
+- Replacement goods instead of a credit note, with a change of mind in both directions
+- Lots and serial numbers: exactly the claimed ones go back
+- Payment hold for the disputed part of a bill, and a list of payments that name no bill
+- Supplier deadlines, reminders and a claim notice as PDF, with photos
+- Overview, supplier discrepancy analysis, settlement report, exposure and aging statement
 - A list of billed and missing goods that nobody claimed yet, and accepted losses
 - Several companies, currencies, units of measure and bills per order
 
 ## Not in scope
 
 - Customer returns, supplier portal, supplier rating
-- Kits and manufacturing
+- Kits. A kit is billed as one product and received as its components, so "10 billed, 8 received" has no meaning
+  without its bill of materials, which lives in the Manufacturing app. A claim on a kit is refused with a message instead
+  of being miscounted
+- Payments outside Odoo. The hold works on what is recorded there
 - Goods that were never billed: these need a plain return, not a claim
 
 ## Rules that must always hold
@@ -45,6 +51,9 @@ The bill is paid in full. Weeks later the supplier refuses the claim because its
 | R7 | The disputed part of a bill is not paid while the claim is open |
 | R8 | Companies never mix, even for a user with access to both |
 | R9 | People without a money role never receive amounts, whichever way they ask |
+| R10 | Units of an unbilled surplus are never credited |
+| R11 | A tracked unit goes back with the serial number that was claimed, not with any other |
+| R12 | A unit is either credited or replaced, never both |
 
 ## States
 
@@ -55,8 +64,8 @@ stateDiagram-v2
     ToApprove --> Draft: request changes
     ToApprove --> Rejected: reject, with a reason
     ToApprove --> Approved: approve, return and credit notes are created
-    Approved --> Settled: return done and credit note posted
-    Settled --> Approved: credit note reset to draft
+    Approved --> Settled: return done, credit note posted or goods replaced
+    Settled --> Approved: a document was reset or cancelled
     Draft --> Cancelled
     ToApprove --> Cancelled: withdraw
     Approved --> Cancelled: only while no document is final
@@ -75,8 +84,12 @@ Settled is not a button. It is calculated from the native documents.
 | Withdraw before approval | own | any | no | no |
 | Approve, reject, request changes | no | any but own | no | no |
 | Cancel an approved claim, repair documents | no | yes | no | no |
+| Switch between credit note and replacement | own draft | yes | no | no |
+| Add photos for the supplier | own, while open | own, or any while open | no | no |
 | Accept or revoke a loss | no | yes | no | no |
 | See claim amounts and bills | no | yes | yes | no |
+| Supplier analysis, settlement and exposure reports | no | yes | yes | no |
+| Payments to check | no | no | yes | no |
 | Post the credit note | no | no | yes | no |
 | Validate the return transfer | yes | yes | no | no |
 | Delete a claim | own drafts | own drafts | no | no |
@@ -102,7 +115,13 @@ Tests are in [addons/dock_claim/tests](../addons/dock_claim/tests). Demo steps r
 | R8 companies | `test_multi_company.py` | |
 | R9 amounts | `test_clerk_never_sees_amounts`, `test_report_url_follows_the_same_access_rules` | 2, 8 |
 | Rejection, correction, cancellation | `test_rejection_needs_a_reason_and_frees_the_units`, `test_correction_route`, `test_cancelling_an_approved_claim_cancels_open_documents` | |
+| R10 surplus | `test_unbilled_surplus_goes_back_without_a_credit`, `test_billed_surplus_is_credited` | |
+| R11 serial numbers | `TestTrackedGoods` | |
+| R12 replacement | `test_replacement.py` | |
 | Partial acceptance and accepted loss | `test_supplier_accepts_only_a_part`, `test_loss.py` | |
+| Interrupted approval | `test_failure_after_the_credit_note_was_created_leaves_nothing_behind`, `test_killed_worker_leaves_nothing_behind` | |
+| Payment of several bills, instalments, discounts, later matching | `test_payments.py` | |
+| Statements and photos | `test_statements.py` | |
 | Deadlines | `test_late_claim_is_only_approved_as_a_reasoned_exception`, `TestDeadlineCron` | |
-| Figures match the records | `test_cards_reconcile_with_the_records_they_open` | 1 |
+| Figures match the records | `test_cards_reconcile_with_the_records_they_open`, `test_exposure_counts_every_unit_once` | 1 |
 | Claim notice | `test_report.py` | 5 |
