@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 
-from .dock_claim import GROUP_ACCOUNTANT, GROUP_APPROVER
+from .dock_claim import GROUP_ACCOUNTANT, GROUP_APPROVER, GROUP_CLERK
 
 RECOVERY_PERIOD_DAYS = 90
 LIST_LIMIT = 6
@@ -30,7 +30,7 @@ class DockClaim(models.Model):
             cards.append(
                 self._overview_card("to_approve", self.env._("Waiting for a decision"), [("state", "=", "submitted")], True)
             )
-        else:
+        elif user.has_group(GROUP_CLERK):
             cards.append(
                 self._overview_card(
                     "my_drafts",

@@ -6,6 +6,7 @@ from . import dock_claim
 from . import dock_claim_line
 from . import dock_claim_allocation
 from . import dock_claim_exposure
+from . import dock_claim_loss
 from . import dock_claim_overview
 from . import stock_picking
 from . import stock_move

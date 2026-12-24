@@ -1,7 +1,7 @@
 .o_dock_claim_overview {
     .o_dock_claim_cards {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
         gap: map-get($spacers, 3);
     }
 

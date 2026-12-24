@@ -7,3 +7,5 @@ access_dock_claim_allocation_approver,dock.claim.allocation approver,model_dock_
 access_dock_claim_allocation_accountant,dock.claim.allocation accountant,model_dock_claim_allocation,group_settlement_accountant,1,0,0,0
 access_dock_claim_exposure_reader,dock.claim.exposure reader,model_dock_claim_exposure,group_dock_claim_reader,1,0,0,0
 access_dock_claim_decision_clerk,dock.claim.decision clerk,model_dock_claim_decision,group_dock_clerk,1,1,1,1
+access_dock_claim_loss_reader,dock.claim.loss reader,model_dock_claim_loss,group_dock_claim_reader,1,0,0,0
+access_dock_claim_accept_loss_approver,dock.claim.accept.loss approver,model_dock_claim_accept_loss,group_claim_approver,1,1,1,1

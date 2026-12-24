@@ -76,9 +76,10 @@ class DockClaimAllocation(models.Model):
         self.ensure_one()
         bill_line = self.bill_line_id
         bill_uom = bill_line.product_uom_id or self.uom_id
+        problems = dict(self.claim_line_id._fields["kind"]._description_selection(self.env))
         return {
             "product_id": bill_line.product_id.id,
-            "name": bill_line.name,
+            "name": f"{bill_line.name} ({problems[self.claim_line_id.kind]})",
             "account_id": bill_line.account_id.id,
             "quantity": self.uom_id._compute_quantity(self.qty_to_credit, bill_uom),
             "product_uom_id": bill_uom.id,

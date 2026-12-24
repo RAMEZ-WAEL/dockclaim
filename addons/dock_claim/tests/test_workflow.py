@@ -239,7 +239,7 @@ class TestWorkflow(DockClaimCommon):
         receipt = self._receive(order, {self.bolt: 90})
         self._bill(order)
         too_much = self._claim(receipt, [(self.bolt, "shortage", 10.01)])
-        with self.assertRefused("only 10.0 are"):
+        with self.assertRefused("only 10 are"):
             too_much.action_submit()
         self.assertEqual(too_much.state, "draft")
         self.assertFalse(too_much.sudo().allocation_ids)
@@ -249,7 +249,7 @@ class TestWorkflow(DockClaimCommon):
         _order, receipt, _bill, claim = self._short_and_damaged()
         claim.action_submit()
         duplicate = self._claim(receipt, [(self.bolt, "shortage", 1)], user=self.other_clerk)
-        with self.assertRefused("claimed as missing, but only 0.0 are"):
+        with self.assertRefused("claimed as missing, but only 0 are"):
             duplicate.action_submit()
 
     def test_damaged_units_cannot_exceed_what_was_received(self):
@@ -257,7 +257,7 @@ class TestWorkflow(DockClaimCommon):
         receipt = self._receive(order, {self.bolt: 6})
         self._bill(order)
         claim = self._claim(receipt, [(self.bolt, "damaged", 7)])
-        with self.assertRefused("only 6.0 of the received units"):
+        with self.assertRefused("only 6 of the received units"):
             claim.action_submit()
 
     def test_native_return_reduces_what_can_be_claimed(self):
@@ -268,7 +268,7 @@ class TestWorkflow(DockClaimCommon):
         wizard.product_return_moves.quantity = 4
         wizard.action_create_returns()
         claim = self._claim(receipt, [(self.bolt, "damaged", 7)])
-        with self.assertRefused("only 6.0 of the received units"):
+        with self.assertRefused("only 6 of the received units"):
             claim.action_submit()
 
     def test_unbilled_goods_need_no_claim(self):
@@ -291,7 +291,7 @@ class TestWorkflow(DockClaimCommon):
         self._bill(order)
         self.assertEqual(self._exposure(order.order_line).qty_incoming, 10)
         claim = self._claim(receipt, [(self.bolt, "shortage", 10)])
-        with self.assertRefused("still expected on open receipts 10.0"):
+        with self.assertRefused("still expected 10"):
             claim.action_submit()
 
     def test_goods_arriving_between_submission_and_approval_block_the_credit(self):
@@ -300,7 +300,7 @@ class TestWorkflow(DockClaimCommon):
         claim.action_submit()
         order.order_line.product_qty = 110
         self._receive(order, {self.bolt: 10})
-        with self.assertRefused("claimed as missing, but only 0.0 are"):
+        with self.assertRefused("claimed as missing, but only 0 are"):
             claim.with_user(self.approver).action_approve()
         self.assertEqual(claim.state, "submitted")
         self.assertFalse(claim.sudo().credit_note_ids or claim.return_picking_ids)

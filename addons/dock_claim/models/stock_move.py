@@ -33,7 +33,7 @@ class StockMove(models.Model):
                         "Claim %(claim)s covers %(quantity)s units of %(product)s. Return additional units on a "
                         "separate transfer.",
                         claim=line.claim_id.name,
-                        quantity=line.quantity,
+                        quantity=line._format_qty(line.quantity),
                         product=line.product_id.display_name,
                     )
                 )

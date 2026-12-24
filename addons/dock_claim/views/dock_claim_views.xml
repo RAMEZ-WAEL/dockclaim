@@ -99,7 +99,8 @@
                                     <field name="company_id" column_invisible="True"/>
                                     <field name="purchase_id" column_invisible="True"/>
                                     <field name="requires_return" column_invisible="True"/>
-                                    <field name="sequence" widget="handle"/>
+                                    <field name="sequence" widget="handle"
+                                           column_invisible="parent.workflow_state != 'draft'"/>
                                     <field name="purchase_line_id" options="{'no_create': True, 'no_open': True}"/>
                                     <field name="kind"/>
                                     <field name="quantity"/>
@@ -232,7 +233,6 @@
                 <filter name="past_deadline" string="Past Deadline" domain="[('is_late', '=', True)]"/>
                 <filter name="needs_repair" string="Needs Repair" domain="[('document_state', '=', 'missing')]"/>
                 <separator/>
-                <filter name="received" string="Received On" date="receipt_date" invisible="1"/>
                 <filter name="created" string="Created On" date="create_date"/>
                 <group>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>

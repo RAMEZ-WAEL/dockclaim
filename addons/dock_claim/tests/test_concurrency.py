@@ -127,7 +127,7 @@ class TestConcurrency(DockClaimCommon):
             lambda env: rival.with_env(env).with_user(self.other_clerk.id).action_submit(),
         )
         self.assertIsInstance(error, UserError)
-        self.assertIn("claimed as missing, but only 0.0 are", str(error))
+        self.assertIn("claimed as missing, but only 0 are", str(error))
         self.assertEqual(attempts, 2, "replayed once on a fresh snapshot")
         self.assertEqual(self._fresh(claim).state, "submitted")
         self.assertEqual(self._fresh(rival).state, "draft")

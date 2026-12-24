@@ -14,6 +14,8 @@
               sequence="20"/>
     <menuitem id="menu_dock_claim_exposure" name="Unclaimed Shortages" parent="menu_dock_claim_root"
               action="action_dock_claim_exposure" sequence="30"/>
+    <menuitem id="menu_dock_claim_loss" name="Accepted Losses" parent="menu_dock_claim_root"
+              action="action_dock_claim_loss" sequence="35"/>
     <menuitem id="menu_dock_claim_analysis" name="Analysis" parent="menu_dock_claim_root"
               action="action_dock_claim_analysis" sequence="40"
               groups="group_claim_approver,group_settlement_accountant"/>

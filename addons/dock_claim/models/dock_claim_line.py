@@ -190,8 +190,8 @@ class DockClaimLine(models.Model):
                         "and not credited or claimed yet. Goods that were never billed need a plain return, "
                         "not a claim.",
                         product=line.product_id.display_name,
-                        available=line.uom_id.round(line.quantity - missing),
-                        claimed=line.quantity,
+                        available=line._format_qty(line.quantity - missing),
+                        claimed=line._format_qty(line.quantity),
                     )
                 )
         self.env["dock.claim.allocation"].sudo().create(vals_list)
@@ -202,35 +202,40 @@ class DockClaimLine(models.Model):
 
     def _message_over_billed(self, balance):
         return self.env._(
-            "%(product)s: more units would be credited than were billed. Billed %(billed)s, credited %(credited)s, "
-            "reserved by open claims %(reserved)s.",
+            "%(product)s: more units would be credited than were billed.\n"
+            "Billed %(billed)s, credited %(credited)s, reserved by open claims %(reserved)s.",
             product=self.product_id.display_name,
-            billed=balance.qty_billed,
-            credited=balance.qty_credited,
-            reserved=balance.qty_reserved,
+            billed=self._format_qty(balance.qty_billed),
+            credited=self._format_qty(balance.qty_credited),
+            reserved=self._format_qty(balance.qty_reserved),
         )
 
     def _message_not_short(self, balance):
         return self.env._(
-            "%(product)s: %(claimed)s claimed as missing, but only %(available)s are. Billed %(billed)s, credited or "
-            "claimed %(credited)s, received %(received)s, still expected on open receipts %(incoming)s.",
+            "%(product)s: %(claimed)s units are claimed as missing, but only %(available)s are.\n"
+            "Billed %(billed)s, received %(received)s, still expected %(incoming)s, credited or in other claims "
+            "%(credited)s, accepted as lost %(lost)s.",
             product=self.product_id.display_name,
-            claimed=self.quantity,
-            available=max(self.uom_id.round(self.quantity + balance.shortage_balance), 0.0),
-            billed=balance.qty_billed,
-            credited=self.uom_id.round(balance.qty_credited + balance.qty_reserved - self.quantity),
-            received=balance.qty_received,
-            incoming=balance.qty_incoming,
+            claimed=self._format_qty(self.quantity),
+            available=self._format_qty(max(self.quantity + balance.shortage_balance, 0.0)),
+            billed=self._format_qty(balance.qty_billed),
+            received=self._format_qty(balance.qty_received),
+            incoming=self._format_qty(balance.qty_incoming),
+            credited=self._format_qty(balance.qty_credited + balance.qty_reserved - self.quantity),
+            lost=self._format_qty(balance.qty_lost),
         )
 
     def _message_not_returnable(self, balance):
         return self.env._(
-            "%(product)s: %(claimed)s claimed for return, but only %(available)s of the received units are not "
-            "returned or claimed yet.",
+            "%(product)s: %(claimed)s units are claimed for return, but only %(available)s of the received units are "
+            "not returned or claimed yet.",
             product=self.product_id.display_name,
-            claimed=self.quantity,
-            available=max(self.uom_id.round(self.quantity + balance), 0.0),
+            claimed=self._format_qty(self.quantity),
+            available=self._format_qty(max(self.quantity + balance, 0.0)),
         )
+
+    def _format_qty(self, quantity):
+        return f"{self.uom_id.round(quantity):g}"
 
     @api.model
     def _reserved_returns_by_move(self, moves):

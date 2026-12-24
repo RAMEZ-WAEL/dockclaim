@@ -10,6 +10,7 @@ changed in the demo is overwritten.
 import base64
 import io
 import os
+from contextlib import contextmanager
 from datetime import datetime, time, timedelta
 
 from freezegun import freeze_time
@@ -36,9 +37,14 @@ def once(key, create):
     return ref(key) or remember(key, create())
 
 
+@contextmanager
 def at(days_ago, hour=10):
-    """Run a block as if it happened ``days_ago`` days ago."""
-    return freeze_time(datetime.combine(TODAY - timedelta(days=days_ago), time(hour)), tick=True)
+    """Run a block as if it were one user request, ``days_ago`` days ago."""
+    with freeze_time(datetime.combine(TODAY - timedelta(days=days_ago), time(hour)), tick=True):
+        yield
+        # What a request does before its commit. Without it the chatter would not log the status changes.
+        env.flush_all()  # noqa: F821
+        env.cr.precommit.run()  # noqa: F821
 
 
 # ----------------------------------------------------------------------
@@ -346,8 +352,9 @@ def seed(env):
         claim = flow.claim(receipt, [(carton, "shortage", 10, "One pallet not on the truck")], 5, "Short by one pallet.")
         flow.submit(claim, 5)
         with at(1, 9):
-            order.order_line.product_qty = 60
-            late_receipt = order.picking_ids - receipt
+            late_receipt = receipt.copy({"origin": order.name})
+            late_receipt.move_ids.product_uom_qty = 10
+            late_receipt.action_confirm()
             late_receipt.move_ids.write({"quantity": 10, "picked": True})
             late_receipt.button_validate()
         return claim
@@ -397,6 +404,17 @@ def seed(env):
 
         return create
 
+    # The supplier refused a shortage and the approver closed it.
+    def accepted_loss():
+        flow = north_flow(harbor)
+        order, _receipt, _bill = flow.purchase([(cable, 24, 96)], 40, {cable: 23}, "HF-2031")
+        shortage = env["dock.claim.exposure"].browse(order.order_line.id)
+        with at(25):
+            flow.as_user(approver, env["dock.claim.loss"])._accept(
+                flow.as_user(approver, shortage), "Below the 100 dollar limit in our agreement with Harbor."
+            )
+        return order
+
     def rejected():
         flow = north_flow(kestrel)
         _order, receipt, _bill = flow.purchase([(carton, 45, 32)], 16, {carton: 42}, "KP-0341")
@@ -443,6 +461,7 @@ def seed(env):
             harbor, [(bolt, 120, 18)], {bolt: 108}, [(bolt, "shortage", 12, "")], 35, "HF-2040",
             "One pallet layer missing. Harbor accepted 8 of the 12 boxes.", accepted={bolt: 8},
         ),
+        "accepted_loss": accepted_loss,
         "claim_rejected": rejected,
         "claim_withdrawn": withdrawn,
         "claim_return_cancelled": return_cancelled_by_hand,
@@ -464,6 +483,9 @@ def seed(env):
             remember(key, create())
             created += 1
     env["dock.claim"]._cron_remind_deadlines()
+    if created:
+        # History is not news: start with an empty inbox.
+        env["mail.notification"].search([("is_read", "=", False)]).is_read = True
     claims = env["dock.claim"].search([])
     print(f"Demo data: {created} scenarios created, {len(scenarios) - created} already present, {len(claims)} claims.")
 

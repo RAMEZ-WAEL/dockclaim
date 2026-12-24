@@ -8,6 +8,8 @@
                 <header>
                     <button name="action_create_claims" type="object" string="Create Claims" class="btn-primary"
                             groups="dock_claim.group_dock_clerk"/>
+                    <button name="%(dock_claim.action_dock_claim_accept_loss)d" type="action" string="Accept Loss"
+                            groups="dock_claim.group_claim_approver"/>
                 </header>
                 <field name="company_currency_id" column_invisible="True"/>
                 <field name="partner_id"/>
@@ -19,6 +21,7 @@
                 <field name="qty_received"/>
                 <field name="qty_incoming"/>
                 <field name="shortage_balance" decoration-danger="1" decoration-bf="1"/>
+                <field name="qty_drafted" optional="show"/>
                 <field name="uom_id" groups="uom.group_uom"/>
                 <field name="exposure_amount" sum="Money at risk"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
@@ -51,8 +54,8 @@
         <field name="domain">[('shortage_balance', '&gt;', 0)]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Nothing is billed and missing</p>
-            <p>An order appears here when posted vendor bills cover more units than arrived, are expected or are
-               already claimed.</p>
+            <p>An order appears here when posted vendor bills cover more units than arrived, are expected, are
+               already claimed or were accepted as lost.</p>
         </field>
     </record>
 </odoo>

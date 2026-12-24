@@ -12,7 +12,7 @@ class DockClaimExposure(models.Model):
     read it, so the number people see is the number the server enforces.
 
         credit_balance   = billed - credited - reserved by open claims
-        shortage_balance = credit_balance - (received - being returned) - still expected
+        shortage_balance = credit_balance - (received - being returned) - still expected - accepted as lost
     """
 
     _name = "dock.claim.exposure"
@@ -35,6 +35,10 @@ class DockClaimExposure(models.Model):
     qty_received = fields.Float("Received", digits="Product Unit", readonly=True)
     qty_returning = fields.Float("Being Returned", digits="Product Unit", readonly=True)
     qty_incoming = fields.Float("Still Expected", digits="Product Unit", readonly=True)
+    qty_lost = fields.Float("Accepted as Lost", digits="Product Unit", readonly=True)
+    qty_drafted = fields.Float(
+        "In Draft Claims", digits="Product Unit", readonly=True, help="Drafts reserve nothing until they are submitted."
+    )
     credit_balance = fields.Float("Creditable", digits="Product Unit", readonly=True)
     shortage_balance = fields.Float("Missing", digits="Product Unit", readonly=True)
     exposure_amount = fields.Monetary(
@@ -58,7 +62,9 @@ class DockClaimExposure(models.Model):
             "origin_returned_move_id",
             "to_refund",
         ],
-        "dock.claim.line": ["purchase_line_id", "qty_to_return"],
+        "dock.claim": ["workflow_state"],
+        "dock.claim.line": ["claim_id", "purchase_line_id", "kind", "quantity", "qty_to_return"],
+        "dock.claim.loss": ["purchase_line_id", "quantity"],
         "dock.claim.allocation": ["purchase_line_id", "qty_to_credit"],
         "uom.uom": ["factor"],
     }
@@ -91,10 +97,12 @@ class DockClaimExposure(models.Model):
                        COALESCE(pol.qty_received, 0) AS qty_received,
                        stock.returning + claim_return.reserved AS qty_returning,
                        stock.incoming AS qty_incoming,
+                       loss.accepted AS qty_lost,
+                       claim_return.drafted AS qty_drafted,
                        ROUND((bill.billed - bill.credited - claim_credit.reserved)::numeric, 6) AS credit_balance,
                        ROUND((bill.billed - bill.credited - claim_credit.reserved
                               - (COALESCE(pol.qty_received, 0) - stock.returning - claim_return.reserved)
-                              - stock.incoming)::numeric, 6) AS shortage_balance,
+                              - stock.incoming - loss.accepted)::numeric, 6) AS shortage_balance,
                        bill.billed_value
                   FROM purchase_order_line pol
                   JOIN purchase_order po ON po.id = pol.order_id
@@ -131,8 +139,12 @@ class DockClaimExposure(models.Model):
                        AND sm.state NOT IN ('done', 'cancel')
                   ) stock
                   CROSS JOIN LATERAL (
-                    SELECT COALESCE(SUM(line.qty_to_return), 0) AS reserved
+                    SELECT COALESCE(SUM(line.qty_to_return), 0) AS reserved,
+                           COALESCE(SUM(line.quantity)
+                                    FILTER (WHERE claim.workflow_state = 'draft' AND line.kind = 'shortage'), 0)
+                               AS drafted
                       FROM dock_claim_line line
+                      JOIN dock_claim claim ON claim.id = line.claim_id
                      WHERE line.purchase_line_id = pol.id
                   ) claim_return
                   CROSS JOIN LATERAL (
@@ -140,6 +152,11 @@ class DockClaimExposure(models.Model):
                       FROM dock_claim_allocation allocation
                      WHERE allocation.purchase_line_id = pol.id
                   ) claim_credit
+                  CROSS JOIN LATERAL (
+                    SELECT COALESCE(SUM(lost.quantity), 0) AS accepted
+                      FROM dock_claim_loss lost
+                     WHERE lost.purchase_line_id = pol.id
+                  ) loss
                  WHERE po.state = 'purchase'
                    AND pol.display_type IS NULL
                    AND pol.qty_received_method = 'stock_moves'
@@ -159,11 +176,11 @@ class DockClaimExposure(models.Model):
         return {row.id: row for row in exposures.search([("id", "in", purchase_lines.ids)])}
 
     def action_create_claims(self):
-        """Turn the selected shortages into draft claims, one per purchase order."""
+        """Turn the selected shortages into draft claims, one per purchase order. Units in a draft are left out."""
         self.check_access("read")
-        shortages = self.filtered(lambda row: row.uom_id.compare(row.shortage_balance, 0) > 0)
+        shortages = self.filtered(lambda row: row.uom_id.compare(row.shortage_balance, row.qty_drafted) > 0)
         if not shortages:
-            raise UserError(self.env._("None of the selected lines has missing goods left to claim."))
+            raise UserError(self.env._("Everything missing on the selected lines is already in a claim."))
         vals_list = []
         for order, rows in shortages.grouped("order_id").items():
             receipt = order.picking_ids.filtered(
@@ -179,7 +196,7 @@ class DockClaimExposure(models.Model):
                             {
                                 "purchase_line_id": row.purchase_line_id.id,
                                 "kind": "shortage",
-                                "quantity": row.uom_id.round(row.shortage_balance),
+                                "quantity": row.uom_id.round(row.shortage_balance - row.qty_drafted),
                             }
                         )
                         for row in rows

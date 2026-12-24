@@ -174,7 +174,7 @@ class TestSettlement(DockClaimCommon):
             credit_note.invoice_line_ids.with_user(self.approver).write({"dock_claim_allocation_id": False})
         with self.assertRefused("cannot be detached"):
             return_picking.move_ids.with_user(self.approver).dock_claim_line_id = False
-        with self.assertRefused("covers 5.0 units", ValidationError):
+        with self.assertRefused("covers 5 units", ValidationError):
             return_picking.move_ids.with_user(self.approver).product_uom_qty = 6
 
     @mute_logger("odoo.sql_db")

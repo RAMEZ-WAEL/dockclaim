@@ -47,6 +47,18 @@ class TestAccess(DockClaimCommon):
                 self.approver: (True, False, False, False),
                 self.accountant: (True, False, False, False),
             },
+            "dock.claim.loss": {
+                self.employee: (False, False, False, False),
+                self.clerk: (True, False, False, False),
+                self.approver: (True, False, False, False),
+                self.accountant: (True, False, False, False),
+            },
+            "dock.claim.accept.loss": {
+                self.employee: (False, False, False, False),
+                self.clerk: (False, False, False, False),
+                self.approver: (True, True, True, True),
+                self.accountant: (False, False, False, False),
+            },
             "dock.claim.decision": {
                 self.employee: (False, False, False, False),
                 self.clerk: (True, True, True, True),

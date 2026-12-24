@@ -81,8 +81,8 @@ class AccountMove(models.Model):
                         self.env._(
                             "%(product)s: the claim covers %(claimed)s units, the credit note has %(credited)s.",
                             product=line.product_id.display_name,
-                            claimed=allocation.quantity,
-                            credited=credited,
+                            claimed=allocation.claim_line_id._format_qty(allocation.quantity),
+                            credited=allocation.claim_line_id._format_qty(credited),
                         )
                     )
 
