@@ -6,8 +6,8 @@
 
 A supplier bills 100 units. The dock counts 90, and 5 of them are broken. Odoo has a receipt, a return and a vendor credit
 note, but nothing connects them, so the bill is easily paid in full. With DockClaim the dock clerk raises a claim on the
-receipt, a buyer approves it, and Odoo creates the return and the credit note together. Until then the disputed part of the
-bill cannot be paid.
+receipt, a buyer approves it, and Odoo creates the return and the credit note together. Until the credit note is posted,
+the disputed part of the bill cannot be paid.
 
 ## Quick start
 
