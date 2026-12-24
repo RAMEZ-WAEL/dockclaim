@@ -9,8 +9,10 @@ import time
 
 from odoo.tools import SQL
 
+from odoo.addons.dock_claim.models.dock_claim_exposure import SHORTAGE_DOMAIN
+
 LINES = int(os.environ["BENCH_LINES"])
-RUNS = 7
+RUNS = 5
 cr = env.cr
 
 
@@ -35,7 +37,8 @@ def clone(table, where, replace):
 
 def measure(label, function):
     durations = []
-    for _run in range(RUNS):
+    # Three runs are enough for a query that takes seconds.
+    while len(durations) < 3 or (len(durations) < RUNS and sum(durations) < 5000):
         env.invalidate_all()
         start = time.perf_counter()
         function()
@@ -43,15 +46,31 @@ def measure(label, function):
     print(f"{label:<58} median {statistics.median(durations):8.1f} ms   max {max(durations):8.1f} ms")
 
 
-STEP = 1_000_000  # a clone of row 7 made in round 3 has the id 3,000,007
+STEP = 1000  # a clone of row 7 made in round 3 has the id 3007
+for table in ("purchase_order_line", "account_move_line", "stock_move"):
+    cr.execute(f"SELECT max(id) FROM {table}")
+    assert cr.fetchone()[0] < STEP, f"{table}: ids of clones would collide"
 lines = env["purchase.order.line"].search([("order_id.state", "=", "purchase")])
 factor = LINES // len(lines)
 with_offset = {"id": f"src.id + n * {STEP}", "purchase_line_id": f"src.purchase_line_id + n * {STEP}"}
 matching = f"src.purchase_line_id IN ({', '.join(map(str, lines.ids))})"
 cr.execute("SET session_replication_role = replica")
-clone("purchase_order_line", f"src.id IN ({', '.join(map(str, lines.ids))})", {"id": f"src.id + n * {STEP}"})
+# One order in fifty keeps its problem. In all others everything billed arrived.
+usual = "MOD(n, 50) != 0"
+clone(
+    "purchase_order_line",
+    f"src.id IN ({', '.join(map(str, lines.ids))})",
+    {
+        "id": f"src.id + n * {STEP}",
+        "qty_received": f"CASE WHEN {usual} THEN src.qty_invoiced ELSE src.qty_received END",
+    },
+)
 clone("account_move_line", matching, {**with_offset, "dock_claim_allocation_id": "NULL"})
-clone("stock_move", matching, {**with_offset, "dock_claim_line_id": "NULL"})
+clone(
+    "stock_move",
+    matching,
+    {**with_offset, "dock_claim_line_id": "NULL", "state": f"CASE WHEN {usual} THEN 'done' ELSE src.state END"},
+)
 cr.execute("SET session_replication_role = origin")
 cr.commit()
 cr.connection.autocommit = True
@@ -71,9 +90,17 @@ Claim = env["dock.claim"].with_context(allowed_company_ids=companies)
 print()
 measure("Workflow guard: balances of 3 order lines", lambda: Exposure._get_balances(some_lines))
 measure("Complete quantity check of one claim", claim._check_quantities)
-missing = [("shortage_balance", ">", 0)]
-measure("Shortage list: count", lambda: Exposure.search_count(missing))
-measure("Shortage list: first page", lambda: Exposure.search(missing, limit=80).mapped("shortage_balance"))
+complete = [("shortage_balance", ">", 0)]
+assert Exposure.search_count(complete) == Exposure.search_count(SHORTAGE_DOMAIN), "the prefilter hides shortages"
+cr.execute("SHOW jit")
+print(f"PostgreSQL JIT is {cr.fetchone()[0]}, as in both Compose files")
+print(f"{Exposure.search_count(SHORTAGE_DOMAIN):,} lines are short")
+measure("Shortage list without the prefilter: count", lambda: Exposure.search_count(complete))
+cr.execute("SET jit = on")
+measure("Shortage list with JIT, the PostgreSQL default: count", lambda: Exposure.search_count(SHORTAGE_DOMAIN))
+cr.execute("SET jit = off")
+measure("Shortage list: count", lambda: Exposure.search_count(SHORTAGE_DOMAIN))
+measure("Shortage list: first page", lambda: Exposure.search(SHORTAGE_DOMAIN, limit=80).mapped("shortage_balance"))
 measure("Complete overview", Claim.get_overview)
 
 query = Exposure._search([("id", "in", some_lines.ids)])
