@@ -73,9 +73,12 @@ cmd_doctor() {
     docker compose version >/dev/null 2>&1 || fail "the Docker Compose plugin is missing"
     command -v sha256sum >/dev/null || fail "sha256sum is missing (GNU coreutils)"
     ensure_local_config
-    local free_gb
-    free_gb=$(($(df -Pk "$ROOT" | awk 'NR==2 {print $4}') / 1024 / 1024))
-    [ "$free_gb" -ge 10 ] || fail "only ${free_gb} GB free, the images need about 10 GB"
+    # The images are stored where Docker keeps its data, not next to the project.
+    local free_gb docker_dir
+    docker_dir=$(docker info --format '{{.DockerRootDir}}')
+    [ -d "$docker_dir" ] || docker_dir=$ROOT
+    free_gb=$(($(df -Pk "$docker_dir" | awk 'NR==2 {print $4}') / 1024 / 1024))
+    [ "$free_gb" -ge 10 ] || fail "only ${free_gb} GB free in $docker_dir, the images need about 10 GB"
     if [ -z "$(demo_compose ps --quiet web 2>/dev/null)" ]; then
         port_is_free "$HTTP_PORT" || fail "port $HTTP_PORT is in use. Change HTTP_PORT in .env"
     fi
