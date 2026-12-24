@@ -7,6 +7,7 @@ error or missing element stops it, so an outdated picture or script cannot go un
 import contextlib
 import os
 import pathlib
+import re
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -161,6 +162,14 @@ def dispute(walk):
         click(page, ".o_data_row:has-text('INV-DB-4471') td[name=invoice_partner_display_name]")
         shot(page, "disputed-bill")
         click(page, ".o_form_statusbar button:has-text('Pay')")
+        amount = page.locator(".o_dialog .o_field_widget[name=amount] input")
+        expect(amount).to_have_value(re.compile(r"2,040\.00"))
+        expect(page.locator(".o_dialog .alert")).to_contain_text("not payable yet")
+        shot(page, "payment-proposal")
+        pause(page)
+        amount.fill("2400")
+        amount.press("Tab")
+        settle(page)
         click(page, ".o_dialog button[name=action_create_payments]")
         expect(page.locator(".o_dialog").last).to_contain_text("under an open supplier claim")
         shot(page, "payment-hold")
@@ -188,10 +197,7 @@ def settle_claim(walk, claim_id):
         click(page, "button[name=action_open_credit_notes]")
         expect(page.locator(".o_last_breadcrumb_item").first).to_contain_text("Credit Note")
         shot(page, "vendor-credit-note")
-        response = page.request.get(f"/report/pdf/dock_claim.report_claim_notice/{claim_id}")
-        assert response.ok, response.status
-        assert response.headers["content-type"] == "application/pdf"
-        (MEDIA / "sample-claim-notice.pdf").write_bytes(response.body())
+        save_report(page, "sample-claim-notice", "report_claim_notice", claim_id)
         click(page, "button[name=action_post]")
         expect_status(page, "Posted")
 
@@ -211,11 +217,49 @@ def settle_claim(walk, claim_id):
         shot(page, "phone-overview")
 
 
+def tour(walk):
+    """Screens outside the three-minute script: replacement goods, serial numbers, evidence, payments and reports."""
+    with walk.as_user("approver", "/odoo/dockclaim") as page:
+        open_claim(page, "OE-7802")
+        page.locator(".o_field_widget[name=evidence_ids]").scroll_into_view_if_needed()
+        shot(page, "claim-with-photo")
+    with walk.as_user("approver", "/odoo/dockclaim") as page:
+        open_claim(page, "KP-0349")
+        expect(page.locator("button[name=action_open_replacements]")).to_be_visible()
+        shot(page, "replacement-claim")
+    with walk.as_user("approver", "/odoo/dockclaim") as page:
+        open_claim(page, "OE-7795")
+        expect(page.locator(".o_field_widget[name=line_ids]")).to_contain_text("SCN-26-0414")
+        shot(page, "serial-numbers")
+    with walk.as_user("approver", "/odoo/supplier-discrepancies") as page:
+        shot(page, "supplier-discrepancies")
+    with walk.as_user("accountant", "/odoo/dockclaim") as page:
+        shot(page, "accountant-overview")
+        click(page, ".o_dock_claim_card[data-card=payments]")
+        click(page, ".o_data_row td[name=partner_id]")
+        expect(page.locator(".alert-warning")).to_contain_text("settles no bill")
+        shot(page, "payment-to-check")
+        for name, report, record in (
+            ("sample-claim-settlement", "report_claim_settlement", 14),
+            ("sample-exposure", "report_exposure", 1),
+        ):
+            save_report(page, name, report, record)
+
+
+def save_report(page, name, report, record):
+    response = page.request.get(f"/report/pdf/dock_claim.{report}/{record}")
+    assert response.ok, response.status
+    assert response.headers["content-type"] == "application/pdf"
+    (MEDIA / f"{name}.pdf").write_bytes(response.body())
+    print(f"{name}.pdf")
+
+
 MEDIA.mkdir(exist_ok=True)
 with sync_playwright() as playwright:
     chromium = playwright.chromium.launch(args=["--no-sandbox"])
     current = Walk(chromium)
     settle_claim(current, dispute(current))
+    tour(current)
     chromium.close()
 (MEDIA / "raw").rmdir()
 if current.errors:

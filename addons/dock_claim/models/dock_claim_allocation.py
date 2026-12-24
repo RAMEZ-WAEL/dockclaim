@@ -41,7 +41,20 @@ class DockClaimAllocation(models.Model):
         store=True,
         help="Units without an active credit note. Zero once the claim is closed.",
     )
+    qty_replaced = fields.Float(string="Replaced", digits="Product Unit", compute="_compute_credit_status", store=True)
     is_credited = fields.Boolean(compute="_compute_credit_status", store=True, help="The credit note is posted.")
+    is_resolved = fields.Boolean(
+        compute="_compute_credit_status", store=True, help="The credit note is posted or every unit was replaced."
+    )
+    amount_disputed = fields.Monetary(
+        string="On Hold",
+        compute="_compute_credit_status",
+        store=True,
+        help="Billed amount of the units, taxes included, that must not be paid yet. In the currency of the bill.",
+    )
+    amount_disputed_company = fields.Monetary(
+        string="Still Disputed", compute="_compute_credit_status", store=True, currency_field="company_currency_id"
+    )
     amount_recovered = fields.Monetary(
         compute="_compute_credit_status", store=True, currency_field="company_currency_id"
     )
@@ -59,16 +72,47 @@ class DockClaimAllocation(models.Model):
             allocation.amount_total = allocation.currency_id.round(bill_line.price_total * share)
             allocation.amount_company = allocation.company_currency_id.round(abs(bill_line.balance) * share)
 
-    @api.depends("quantity", "claim_id.workflow_state", "refund_line_ids.parent_state", "refund_line_ids.balance")
+    @api.depends(
+        "quantity",
+        "amount_total",
+        "amount_company",
+        "claim_id.workflow_state",
+        "claim_id.resolution",
+        "claim_line_id.qty_replaced",
+        "claim_line_id.allocation_ids.quantity",
+        "refund_line_ids.parent_state",
+        "refund_line_ids.balance",
+    )
     def _compute_credit_status(self):
         for allocation in self:
+            uom, state = allocation.uom_id, allocation.claim_id.workflow_state
             active = allocation.refund_line_ids.filtered(lambda line: line.parent_state != "cancel")
             posted = active.filtered(lambda line: line.parent_state == "posted")
-            is_open = allocation.claim_id.workflow_state in ("submitted", "approved")
+            replaced = uom.round(min(max(allocation._qty_replaced_before(), 0.0), allocation.quantity))
+            remaining = uom.round(allocation.quantity - replaced)
+            # An approved replacement takes no credit: its units are expected goods from then on.
+            needs_credit = state == "submitted" or (state == "approved" and allocation.claim_id.resolution == "refund")
             # A credit note for fewer units is the supplier accepting only part of the claim, not a missing document.
-            allocation.qty_to_credit = allocation.quantity if is_open and not active else 0.0
+            allocation.qty_to_credit = remaining if needs_credit and not active else 0.0
+            allocation.qty_replaced = replaced
             allocation.is_credited = bool(posted)
-            allocation.amount_recovered = abs(sum(posted.mapped("balance")))
+            allocation.is_resolved = bool(posted) or uom.is_zero(remaining)
+            is_disputed = state in ("submitted", "approved") and not posted
+            open_share = remaining / allocation.quantity if is_disputed and allocation.quantity else 0.0
+            allocation.amount_disputed = allocation.currency_id.round(allocation.amount_total * open_share)
+            allocation.amount_disputed_company = allocation.company_currency_id.round(
+                allocation.amount_company * open_share
+            )
+            replaced_value = allocation.amount_company * replaced / allocation.quantity if allocation.quantity else 0.0
+            allocation.amount_recovered = abs(sum(posted.mapped("balance"))) + allocation.company_currency_id.round(
+                replaced_value
+            )
+
+    def _qty_replaced_before(self):
+        """Units of the claim line replaced so far that earlier allocations of the line did not use up."""
+        self.ensure_one()
+        earlier = self.claim_line_id.allocation_ids.filtered(lambda row: row._origin.id < self._origin.id)
+        return self.claim_line_id.qty_replaced - sum(earlier.mapped("quantity"))
 
     def _in_claim_currency(self, amount):
         """The supplier may bill in another currency than the order, and one claim can cover bills in both."""

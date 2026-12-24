@@ -5,6 +5,17 @@
         <field name="model">dock.claim.decision</field>
         <field name="arch" type="xml">
             <form string="Claim Decision">
+                <div class="alert alert-info" role="alert" invisible="decision != 'change_resolution'">
+                    <field name="resolution" class="oe_inline" readonly="1" invisible="1"/>
+                    <span invisible="resolution != 'refund'">
+                        Draft credit notes of this claim are cancelled and a replacement receipt is created instead. The
+                        bill stays payable in full, once the replacement arrived.
+                    </span>
+                    <span invisible="resolution != 'replacement'">
+                        Open replacement receipts of this claim are cancelled and a draft credit note is created for
+                        everything that did not arrive.
+                    </span>
+                </div>
                 <group>
                     <field name="claim_id"/>
                     <field name="decision"/>

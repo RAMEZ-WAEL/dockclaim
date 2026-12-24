@@ -45,6 +45,17 @@ class TestReceiptSteps(DockClaimCommon):
         self.assertEqual(claim.state, "settled")
         self.assertEqual(self._exposure(self.order.order_line).shortage_balance, 0)
 
+    def test_two_problems_of_one_product_stay_apart(self):
+        """Odoo joins moves of the same product in one transfer, which would mix up the two claim lines."""
+        order = self._purchase([(self.bolt, 100, 2.0)])
+        receipt = self._receive(order)
+        self._bill(order)
+        claim = self._claim(receipt, [(self.bolt, "damaged", 5), (self.bolt, "wrong_item", 3)])
+        claim.action_submit()
+        claim.with_user(self.approver).action_approve()
+        self.assertEqual(sorted(claim.return_picking_ids.move_ids.mapped("product_uom_qty")), [3, 5])
+        self.assertEqual(claim.document_state, "pending")
+
     def test_two_steps_goods_still_at_the_dock(self):
         self._assert_returned_from(self._receive_in_steps("two_steps", []), self.input, 85)
 

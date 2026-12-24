@@ -14,4 +14,11 @@
         <field name="icon">fa-hourglass-end</field>
         <field name="decoration_type">warning</field>
     </record>
+    <record id="mail_activity_type_late_arrival" model="mail.activity.type">
+        <field name="name">Claimed goods arrived</field>
+        <field name="summary">Cancel the claim, or expect a new bill for these goods</field>
+        <field name="res_model">dock.claim</field>
+        <field name="icon">fa-truck</field>
+        <field name="decoration_type">warning</field>
+    </record>
 </odoo>

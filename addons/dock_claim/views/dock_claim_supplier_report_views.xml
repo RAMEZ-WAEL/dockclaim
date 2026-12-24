@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="dock_claim_supplier_report_view_list" model="ir.ui.view">
+        <field name="name">dock.claim.supplier.report.list</field>
+        <field name="model">dock.claim.supplier.report</field>
+        <field name="arch" type="xml">
+            <list string="Supplier Discrepancies" create="0" edit="0" delete="0" action="action_open_claims" type="object">
+                <field name="company_currency_id" column_invisible="True"/>
+                <field name="partner_id"/>
+                <field name="month_label"/>
+                <field name="bill_count" sum="Bills"/>
+                <field name="disputed_bill_count" sum="With a claim"/>
+                <field name="billed_value" sum="Billed"/>
+                <field name="claimed_value" sum="Claimed"/>
+                <field name="recovered_value" sum="Recovered"/>
+                <field name="discrepancy_rate" widget="percentage"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dock_claim_supplier_report_view_pivot" model="ir.ui.view">
+        <field name="name">dock.claim.supplier.report.pivot</field>
+        <field name="model">dock.claim.supplier.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Supplier Discrepancies" disable_linking="1">
+                <field name="partner_id" type="row"/>
+                <field name="billed_value" type="measure"/>
+                <field name="claimed_value" type="measure"/>
+                <field name="recovered_value" type="measure"/>
+                <field name="discrepancy_rate" type="measure" widget="percentage"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="dock_claim_supplier_report_view_graph" model="ir.ui.view">
+        <field name="name">dock.claim.supplier.report.graph</field>
+        <field name="model">dock.claim.supplier.report</field>
+        <field name="arch" type="xml">
+            <graph string="Claimed Value by Supplier" type="bar" disable_linking="1" order="DESC">
+                <field name="partner_id"/>
+                <field name="claimed_value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="dock_claim_supplier_report_view_search" model="ir.ui.view">
+        <field name="name">dock.claim.supplier.report.search</field>
+        <field name="model">dock.claim.supplier.report</field>
+        <field name="arch" type="xml">
+            <search string="Search Supplier Discrepancies">
+                <field name="partner_id" operator="child_of"/>
+                <filter name="with_claims" string="With Claims" domain="[('disputed_bill_count', '&gt;', 0)]"/>
+                <separator/>
+                <filter name="month" string="Bill Month" date="month"/>
+                <group>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_month" string="Bill Month" context="{'group_by': 'month:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dock_claim_supplier_report" model="ir.actions.act_window">
+        <field name="name">Supplier Discrepancies</field>
+        <field name="res_model">dock.claim.supplier.report</field>
+        <field name="path">supplier-discrepancies</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No posted vendor bill for received goods yet</p>
+            <p>Compares what suppliers billed with what had to be claimed on those bills.</p>
+        </field>
+    </record>
+</odoo>

@@ -33,7 +33,7 @@ class TestSettlement(DockClaimCommon):
     def test_disputed_amount_cannot_be_paid(self):
         self.assertAlmostEqual(self.bill.dock_claim_disputed_amount, 33.0)
         with self.assertRefused("under an open supplier claim"):
-            self._pay()
+            self._pay(220.0)
         with self.assertRefused("under an open supplier claim"):
             self._pay(187.01)
         self._pay(187.0)
@@ -45,36 +45,18 @@ class TestSettlement(DockClaimCommon):
         self._pay(bills=other_bill, user=bookkeeper)
         self.assertAlmostEqual(other_bill.amount_residual, 0.0, msg="bills without a claim are paid as before")
         with self.assertRefused("under an open supplier claim"):
-            self._pay(user=bookkeeper)
+            self._pay(220.0, user=bookkeeper)
 
     def test_hold_lasts_until_the_credit_note_is_posted(self):
         _return, credit_note = self._approve()
         self.bill.invalidate_recordset()
         with self.assertRefused("under an open supplier claim"):
-            self._pay()
+            self._pay(220.0)
         credit_note.with_user(self.accountant).action_post()
         self.bill.invalidate_recordset()
         self.assertFalse(self.bill.dock_claim_disputed_amount)
         self._pay()
         self.assertAlmostEqual(self.bill.amount_residual, 0.0)
-
-    def test_grouped_payment_of_several_bills_respects_the_hold(self):
-        other = self._bill(self._purchase([(self.nut, 10, 1.0)]))
-        wizard = (
-            self.env["account.payment.register"]
-            .with_user(self.accountant)
-            .with_context(active_model="account.move", active_ids=(self.bill | other).ids)
-        )
-        with self.assertRefused("under an open supplier claim"):
-            wizard.create({"group_payment": False}).action_create_payments()
-        with self.assertRefused("under an open supplier claim"):
-            wizard.create({"group_payment": True}).action_create_payments()
-        # 198 is what both bills allow together, but Odoo would put more than 187 of it on the disputed one.
-        with self.assertRefused("Pay at most"):
-            wizard.create({"group_payment": True, "amount": 198.0}).action_create_payments()
-        self._pay(187.0)
-        self._pay(bills=other)
-        self.assertEqual((self.bill.amount_residual, other.amount_residual), (33.0, 0.0))
 
     def _journal(self, journal_type):
         return self.env["account.journal"].search(

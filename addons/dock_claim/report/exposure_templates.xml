@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The figures come from the overview itself, so paper and screen cannot disagree. -->
+    <template id="report_exposure">
+        <t t-call="web.html_container">
+            <t t-foreach="statements" t-as="statement">
+                <t t-call="web.external_layout">
+                    <t t-set="company" t-value="statement['company']"/>
+                    <t t-set="layout_document_title">Supplier Claim Exposure</t>
+                    <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': statement['currency']}"/>
+                    <div class="page">
+                        <p>
+                            <strong t-field="company.name"/>, as of
+                            <span t-out="statement['today']" t-options="{'widget': 'date'}"/>.
+                            All amounts are untaxed, in <span t-field="company.currency_id.name"/>.
+                        </p>
+
+                        <h4>Money still at stake</h4>
+                        <table class="table table-sm table-borderless" style="page-break-inside: avoid">
+                            <tr t-foreach="statement['exposure']['parts']" t-as="part">
+                                <td><span t-out="part['label']"/></td>
+                                <td class="text-end"><span t-out="part['amount']" t-options="money"/></td>
+                            </tr>
+                            <tr class="border-top">
+                                <td><strong>Total</strong></td>
+                                <td class="text-end"><strong t-out="statement['exposure']['total']" t-options="money"/></td>
+                            </tr>
+                        </table>
+
+                        <h4>Still disputed, by supplier and days since submission</h4>
+                        <p t-if="not statement['suppliers']">No claim is open.</p>
+                        <table t-else="" class="table table-sm o_main_table table-borderless">
+                            <thead style="display: table-header-group">
+                                <tr>
+                                    <th>Supplier</th>
+                                    <th class="text-end">Claims</th>
+                                    <th t-foreach="statement['aging']" t-as="bucket" class="text-end">
+                                        <span t-out="bucket['label']"/>
+                                    </th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="statement['suppliers']" t-as="row" style="page-break-inside: avoid">
+                                    <td><span t-out="row['supplier'].name"/></td>
+                                    <td class="text-end"><span t-out="row['count']"/></td>
+                                    <td t-foreach="row['amounts']" t-as="amount" class="text-end">
+                                        <span t-if="amount" t-out="amount" t-options="money"/>
+                                        <span t-else="" class="text-muted">–</span>
+                                    </td>
+                                    <td class="text-end"><strong t-out="row['total']" t-options="money"/></td>
+                                </tr>
+                                <tr class="border-top" style="page-break-inside: avoid">
+                                    <td><strong>Total</strong></td>
+                                    <td class="text-end"><strong t-out="sum(bucket['count'] for bucket in statement['aging'])"/></td>
+                                    <td t-foreach="statement['aging']" t-as="bucket" class="text-end">
+                                        <strong t-out="bucket['amount']" t-options="money"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong t-out="sum(bucket['amount'] for bucket in statement['aging'])" t-options="money"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-if="statement['claims']">
+                            <h4>Open claims, oldest first</h4>
+                            <table class="table table-sm o_main_table table-borderless">
+                                <thead style="display: table-header-group">
+                                    <tr>
+                                        <th>Claim</th>
+                                        <th>Supplier</th>
+                                        <th>Submitted</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Claimed</th>
+                                        <th class="text-end">Still disputed</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="statement['claims']" t-as="claim" style="page-break-inside: avoid">
+                                        <td class="text-nowrap"><span t-field="claim.name"/></td>
+                                        <td><span t-field="claim.partner_id.name"/></td>
+                                        <td class="text-nowrap"><span t-field="claim.submitted_on" t-options="{'widget': 'date'}"/></td>
+                                        <td class="text-nowrap"><span t-field="claim.state"/></td>
+                                        <td class="text-end"><span t-field="claim.amount_company"/></td>
+                                        <td class="text-end"><span t-field="claim.amount_disputed"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

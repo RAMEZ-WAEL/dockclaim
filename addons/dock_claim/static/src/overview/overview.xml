@@ -3,24 +3,91 @@
     <t t-name="dock_claim.Overview">
         <Layout className="'o_dock_claim_overview o_view_controller h-100 overflow-auto'" display="display">
             <t t-set-slot="layout-actions">
-                <button class="btn btn-secondary" t-on-click="load">
-                    <i class="fa fa-refresh me-1" aria-hidden="true"/>Refresh
-                </button>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-secondary o_dock_claim_refresh" t-on-click="load" t-att-disabled="state.loading">
+                        <i class="fa fa-refresh me-1" t-att-class="{ 'fa-spin': state.loading }" aria-hidden="true"/>Refresh
+                    </button>
+                    <button t-if="state.data.exposure" class="btn btn-secondary o_dock_claim_print" t-on-click="print">
+                        <i class="fa fa-print me-1" aria-hidden="true"/>Print
+                    </button>
+                </div>
             </t>
-            <div class="container-fluid py-3">
+            <div class="container-fluid py-3" t-att-aria-busy="state.loading ? 'true' : 'false'">
+                <div t-if="state.data.exposure" class="row g-3 mb-4">
+                    <section class="col-12 col-xl-6" aria-labelledby="o_dock_claim_exposure">
+                        <div class="card h-100 p-3 o_dock_claim_exposure">
+                            <h2 id="o_dock_claim_exposure" class="h6 text-muted mb-1">
+                                Money still at stake <span class="fw-normal">(untaxed)</span>
+                            </h2>
+                            <div class="o_dock_claim_figure" t-out="formatAmount(state.data.exposure.total)"/>
+                            <div t-if="state.data.exposure.total" class="o_dock_claim_stack my-3" aria-hidden="true">
+                                <div t-foreach="state.data.exposure.parts" t-as="part" t-key="part.key"
+                                     t-attf-class="o_dock_claim_part_{{ part.key }}" t-att-style="partStyle(part)"
+                                     t-attf-title="{{ part.label }}: {{ formatAmount(part.amount) }}"/>
+                            </div>
+                            <div class="o_dock_claim_legend">
+                                <button t-foreach="state.data.exposure.parts" t-as="part" t-key="part.key" type="button"
+                                        class="btn btn-link text-start text-body p-2" t-att-data-part="part.key"
+                                        t-on-click="() => this.openCard(part)">
+                                    <span class="d-flex align-items-center gap-2">
+                                        <i t-attf-class="o_dock_claim_key o_dock_claim_part_{{ part.key }}" aria-hidden="true"/>
+                                        <span t-out="part.label"/>
+                                    </span>
+                                    <strong class="d-block" t-out="formatAmount(part.amount)"/>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="col-12 col-xl-6" aria-label="Results">
+                        <div class="o_dock_claim_results h-100">
+                            <button t-foreach="resultCards" t-as="card" t-key="card.key" type="button"
+                                    class="o_dock_claim_result card text-start p-3" t-att-data-card="card.key"
+                                    t-on-click="() => this.openCard(card)">
+                                <t t-set="shown" t-value="result(card)"/>
+                                <span class="text-muted" t-out="card.label"/>
+                                <span class="o_dock_claim_figure" t-out="shown.figure"/>
+                                <small class="text-muted" t-out="shown.note"/>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+                <h2 class="h5">Work to do</h2>
                 <div class="o_dock_claim_cards mb-4">
-                    <button t-foreach="state.data.cards" t-as="card" t-key="card.key" type="button"
+                    <button t-foreach="workCards" t-as="card" t-key="card.key" type="button"
                             class="o_dock_claim_card card text-start p-3" t-att-data-card="card.key"
-                            t-att-class="{ 'o_dock_claim_card_alert': card.count and ['exposure', 'deadline', 'missing'].includes(card.key) }"
+                            t-att-class="{ 'o_dock_claim_card_alert': isAlert(card), 'o_dock_claim_card_done': !card.count }"
                             t-on-click="() => this.openCard(card)">
                         <span class="text-muted" t-out="card.label"/>
                         <span class="o_dock_claim_figure" t-out="card.count"/>
-                        <span t-if="card.amount !== undefined" class="fw-bold" t-out="formatAmount(card.amount)"/>
-                        <small t-if="card.rate" class="text-muted" t-out="formatRate(card.rate)"/>
+                        <span t-if="card.amount !== undefined and card.count" class="fw-bold" t-out="formatAmount(card.amount)"/>
                     </button>
                 </div>
                 <div class="row g-3">
-                    <section class="col-12 col-xl-6">
+                    <section class="col-12 col-lg-6" t-att-class="{ 'col-xxl-4': state.data.suppliers.length }">
+                        <div class="card h-100">
+                            <h2 class="card-header h5">
+                                Open claims by age
+                                <small class="text-muted fw-normal ms-1"><t t-out="openClaimCount"/> submitted or approved</small>
+                            </h2>
+                            <div class="list-group list-group-flush o_dock_claim_aging">
+                                <button t-foreach="state.data.aging" t-as="bucket" t-key="bucket.key" type="button"
+                                        class="list-group-item list-group-item-action" t-att-data-bucket="bucket.key"
+                                        t-on-click="() => this.openCard(bucket)">
+                                    <span class="d-flex justify-content-between gap-2">
+                                        <span t-out="bucket.label"/>
+                                        <span class="text-nowrap">
+                                            <strong t-out="bucket.count"/>
+                                            <span t-if="bucket.amount !== undefined" class="text-muted ms-2"
+                                                  t-out="formatAmount(bucket.amount)"/>
+                                        </span>
+                                    </span>
+                                    <span class="o_dock_claim_age mt-1" aria-hidden="true"
+                                          t-attf-style="width: {{ 100 * bucket.count / largestAge }}%"/>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="col-12 col-lg-6" t-att-class="{ 'col-xxl-4': state.data.suppliers.length }">
                         <div class="card h-100">
                             <h2 class="card-header h5">Next claim deadlines</h2>
                             <div class="list-group list-group-flush">
@@ -38,7 +105,7 @@
                             </div>
                         </div>
                     </section>
-                    <section t-if="state.data.suppliers.length" class="col-12 col-xl-6">
+                    <section t-if="state.data.suppliers.length" class="col-12 col-xxl-4">
                         <div class="card h-100">
                             <h2 class="card-header h5">Claimed and recovered by supplier</h2>
                             <div class="list-group list-group-flush">
@@ -52,8 +119,7 @@
                                             <span class="text-muted"> of <t t-out="formatAmount(supplier.claimed)"/></span>
                                         </span>
                                     </div>
-                                    <div class="o_dock_claim_bar mt-1" role="img"
-                                         t-att-aria-label="supplier.name + ': ' + formatAmount(supplier.recovered) + ' / ' + formatAmount(supplier.claimed)"
+                                    <div class="o_dock_claim_bar mt-1" aria-hidden="true"
                                          t-attf-style="width: {{ 100 * supplier.claimed / largestClaimedAmount }}%">
                                         <div t-attf-style="width: {{ supplier.claimed ? Math.min(100, 100 * supplier.recovered / supplier.claimed) : 0 }}%"/>
                                     </div>

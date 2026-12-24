@@ -1,5 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import SQL
+
+from .dock_claim import MONEY_GROUPS
 
 
 class AccountMove(models.Model):
@@ -14,6 +17,9 @@ class AccountMove(models.Model):
         check_company=True,
         ondelete="restrict",
     )
+    dock_claim_allocation_ids = fields.One2many(
+        "dock.claim.allocation", "bill_id", string="Claimed Units", readonly=True, groups=MONEY_GROUPS
+    )
     dock_claim_disputed_amount = fields.Monetary(
         string="Disputed", compute="_compute_dock_claim_disputed_amount", compute_sudo=True
     )
@@ -24,21 +30,40 @@ class AccountMove(models.Model):
         "This supplier claim already has a credit note for this bill.",
     )
 
-    @api.depends("line_ids", "state")
+    @api.depends("dock_claim_allocation_ids.amount_disputed")
     def _compute_dock_claim_disputed_amount(self):
         disputed = dict(
             self.env["dock.claim.allocation"]._read_group(
-                [
-                    ("bill_id", "in", self.ids),
-                    ("claim_id.workflow_state", "in", ("submitted", "approved")),
-                    ("is_credited", "=", False),
-                ],
-                ["bill_id"],
-                ["amount_total:sum"],
+                [("bill_id", "in", self.ids), ("amount_disputed", ">", 0)], ["bill_id"], ["amount_disputed:sum"]
             )
         )
         for move in self:
-            move.dock_claim_disputed_amount = disputed.get(move, 0.0)
+            move.dock_claim_disputed_amount = disputed.get(move._origin, 0.0)
+
+    def _dock_claim_lock(self):
+        """Make a payment of these bills that runs at the same moment conflict with the new claim.
+
+        A payment only reads the claims, so without this both would commit and the disputed amount would be paid. It
+        does write the open balance to the bill. Touching the same rows makes PostgreSQL refuse whichever comes second,
+        and Odoo repeats it on fresh data. See ``purchase.order.line._dock_claim_lock``.
+        """
+        if self:
+            self.flush_recordset()
+            self.env.cr.execute(
+                SQL("SELECT id FROM account_move WHERE id IN %s ORDER BY id FOR UPDATE", tuple(self.ids))
+            )
+            self.env.cr.execute(SQL("UPDATE account_move SET id = id WHERE id IN %s", tuple(self.ids)))
+
+    def _dock_claim_held_amount(self):
+        """What must stay open on this bill for now, in its own currency."""
+        self.ensure_one()
+        if not self.company_id.dock_claim_payment_hold:
+            return 0.0
+        return min(self.sudo().dock_claim_disputed_amount, self.amount_residual)
+
+    @api.constrains("matched_payment_ids")
+    def _check_dock_claim_matched_payments(self):
+        self.sudo().matched_payment_ids._dock_claim_check_without_entry()
 
     def write(self, vals):
         if "dock_claim_id" in vals and any(
@@ -85,12 +110,13 @@ class AccountMove(models.Model):
                         )
                     )
                 credited = line._dock_claim_qty_in(allocation.uom_id)
-                if allocation.uom_id.compare(credited, allocation.quantity) > 0:
+                claimed = allocation.quantity - allocation.qty_replaced
+                if allocation.uom_id.compare(credited, claimed) > 0:
                     raise UserError(
                         self.env._(
                             "%(product)s: the claim covers %(claimed)s units, the credit note has %(credited)s.",
                             product=line.product_id.display_name,
-                            claimed=allocation.claim_line_id._format_qty(allocation.quantity),
+                            claimed=allocation.claim_line_id._format_qty(claimed),
                             credited=allocation.claim_line_id._format_qty(credited),
                         )
                     )
@@ -104,34 +130,3 @@ class AccountMove(models.Model):
         if len(claims) == 1:
             return {**action, "views": [(False, "form")], "res_id": claims.id}
         return {**action, "domain": [("id", "in", claims.ids)], "context": {}}
-
-
-class AccountMoveLine(models.Model):
-    _inherit = "account.move.line"
-
-    dock_claim_allocation_id = fields.Many2one(
-        "dock.claim.allocation", readonly=True, copy=False, index="btree_not_null", ondelete="set null"
-    )
-
-    def write(self, vals):
-        if "dock_claim_allocation_id" in vals and any(
-            line.dock_claim_allocation_id and line.dock_claim_allocation_id.id != vals["dock_claim_allocation_id"]
-            for line in self
-        ):
-            raise UserError(self.env._("A credit note line cannot be detached from its supplier claim."))
-        return super().write(vals)
-
-    @api.constrains("dock_claim_allocation_id", "move_id")
-    def _check_dock_claim_allocation(self):
-        for line in self.sudo().filtered("dock_claim_allocation_id"):
-            allocation = line.dock_claim_allocation_id
-            if (
-                line.move_id.dock_claim_id != allocation.claim_id
-                or line.move_id.reversed_entry_id != allocation.bill_id
-                or line.product_id != allocation.bill_line_id.product_id
-            ):
-                raise ValidationError(self.env._("This credit note line does not match its supplier claim."))
-
-    def _dock_claim_qty_in(self, uom):
-        self.ensure_one()
-        return (self.product_uom_id or uom)._compute_quantity(self.quantity, uom, round=False)

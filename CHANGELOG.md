@@ -1,0 +1,28 @@
+# Changelog
+
+## 19.0.2.0.0
+
+**New**
+
+- A claim can ask for replacement goods instead of a credit note. An approver can switch while the claim is open.
+- Lots and serial numbers: the claimed units go back, not any others.
+- Units of an unbilled surplus are recognised and go back without a credit.
+- The payment wizard offers the undisputed amount, for one or several bills.
+- **Payments to Check** lists payments that settle no bill and exceed what is open without a dispute.
+- Overview with the money at stake, claims by age, time to settle and the supplier discrepancy rate.
+- Supplier discrepancy analysis, claim settlement report, exposure and aging statement.
+- Photos for the supplier, printed in the claim notice.
+- An activity for the approver when goods arrive that were already credited.
+
+**Fixed**
+
+- A claim with damaged *and* wrong units of one product could not be approved, because Odoo joined the two moves.
+- A payment and a claim submitted at the same moment could both succeed.
+- A grouped payment was refused as a whole when one of its bills was disputed. Now only the disputed part stays open.
+- Payments without a journal entry, possible in Odoo Enterprise, were not covered by the hold.
+
+**Update:** `odoo -d <database> -u dock_claim`. No manual step.
+
+## 19.0.1.0.0
+
+First release: claims, reservations on bills, return and credit note in one transaction, payment hold, deadlines, notice.
