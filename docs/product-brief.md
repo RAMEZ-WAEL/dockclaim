@@ -91,18 +91,18 @@ Tests are in [addons/dock_claim/tests](../addons/dock_claim/tests). Demo steps r
 
 | Requirement | Tests | Demo |
 | --- | --- | --- |
-| Complete path to the native documents | `test_reference_case_reaches_native_documents`, tours in `test_ui.py` | 2 to 5 |
+| Complete path to the native documents | `test_reference_case_reaches_native_documents`, tours in `test_ui.py` | 2 to 7 |
 | R1 no double credit | `test_manual_credit_note_between_submission_and_approval_blocks_a_double_credit`, `TestConcurrency` | |
-| R2 only missing goods | `test_shortage_boundary`, `test_goods_on_an_open_backorder_are_late_not_missing`, `test_goods_arriving_between_submission_and_approval_block_the_credit` | 3 |
-| R3 only received goods go back | `test_damaged_units_cannot_exceed_what_was_received`, `test_native_return_reduces_what_can_be_claimed` | |
+| R2 only missing goods | `test_shortage_boundary`, `test_goods_on_an_open_backorder_are_late_not_missing`, `test_goods_arriving_between_submission_and_approval_block_the_credit` | 4 |
+| R3 only received goods go back | `test_damaged_units_cannot_exceed_what_was_received`, `test_native_return_reduces_what_can_be_claimed`, `test_receipt_steps.py` | |
 | R4 four eyes | `test_nobody_approves_their_own_claim`, `test_administrator_is_no_exception` | |
 | R5 all or nothing | `test_failure_after_the_return_was_created_leaves_nothing_behind`, `test_repair_without_damage_creates_nothing` | |
-| R6 derived settlement | `test_resetting_the_credit_note_reopens_the_claim` | 5 |
-| R7 payment hold | `test_disputed_amount_cannot_be_paid` and others in `test_settlement.py` | 5 |
+| R6 derived settlement | `test_resetting_the_credit_note_reopens_the_claim` | 7 |
+| R7 payment hold | `test_disputed_amount_cannot_be_paid`, `test_payment_entered_by_hand_cannot_settle_the_disputed_amount` | 3 |
 | R8 companies | `test_multi_company.py` | |
-| R9 amounts | `test_clerk_never_sees_amounts`, `test_report_url_follows_the_same_access_rules` | 2 |
+| R9 amounts | `test_clerk_never_sees_amounts`, `test_report_url_follows_the_same_access_rules` | 2, 8 |
 | Rejection, correction, cancellation | `test_rejection_needs_a_reason_and_frees_the_units`, `test_correction_route`, `test_cancelling_an_approved_claim_cancels_open_documents` | |
 | Partial acceptance and accepted loss | `test_supplier_accepts_only_a_part`, `test_loss.py` | |
 | Deadlines | `test_late_claim_is_only_approved_as_a_reasoned_exception`, `TestDeadlineCron` | |
 | Figures match the records | `test_cards_reconcile_with_the_records_they_open` | 1 |
-| Claim notice | `test_report.py` | 4 |
+| Claim notice | `test_report.py` | 5 |

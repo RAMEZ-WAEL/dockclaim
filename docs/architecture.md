@@ -74,7 +74,8 @@ Why it is built this way:
 | Field groups | Amounts are neither sent nor searchable without a money role | `groups=` on the fields |
 | Write guard | `create` and `write` accept a short list of fields. Everything else belongs to the workflow, including fields added later | `models/guards.py` |
 | Transition checks | Role, record access and state are checked again on the server for every action | `_begin_transition` |
-| Link constraints | A return or credit note cannot be detached from its claim or exceed it, whoever writes | `models/stock_move.py`, `models/account_move.py` |
+| Link constraints | A return or credit note cannot be detached from its claim or exceed it, whoever writes. Posting a credit note locks the order lines and checks the balances again | `models/stock_move.py`, `models/account_move.py` |
+| Payment hold | Settling a bill beyond its undisputed part is refused where bills and payments are matched, so it covers the payment wizard, manual matching and journal entries | `models/account_partial_reconcile.py` |
 
 The write guard also drops `default_*` keys for protected fields from the context. The context comes from the browser, so
 `default_workflow_state` would otherwise be a way around the guard.
@@ -91,6 +92,13 @@ The write guard also drops `default_*` keys for protected fields from the contex
 
 A native Odoo inventory user can already see purchase prices on some screens. DockClaim hides the amounts of claims and
 bills. It does not change that native behavior.
+
+## Speed
+
+The balance of one order line is cheap: PostgreSQL follows the `purchase_line_id` indexes. Listing all shortages would
+calculate it for every line, so the query first drops lines that cannot be short, using columns Odoo already stores
+(`may_be_short`). `test_prefilter_never_hides_a_shortage` compares the fast and the complete list through every document
+state. Figures are in [verification.md](verification.md), `make bench` repeats the measurement.
 
 ## Technology
 

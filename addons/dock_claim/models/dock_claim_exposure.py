@@ -40,7 +40,7 @@ class DockClaimExposure(models.Model):
     qty_incoming = fields.Float("Still Expected", digits="Product Unit", readonly=True)
     qty_lost = fields.Float("Accepted as Lost", digits="Product Unit", readonly=True)
     qty_drafted = fields.Float(
-        "In Draft Claims", digits="Product Unit", readonly=True, help="Drafts reserve nothing until they are submitted."
+        "In Drafts", digits="Product Unit", readonly=True, help="Drafts reserve nothing until they are submitted."
     )
     credit_balance = fields.Float("Creditable", digits="Product Unit", readonly=True)
     shortage_balance = fields.Float("Missing", digits="Product Unit", readonly=True)

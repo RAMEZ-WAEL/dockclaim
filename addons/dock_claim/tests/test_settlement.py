@@ -19,10 +19,10 @@ class TestSettlement(DockClaimCommon):
         self.claim.with_user(self.approver).action_approve()
         return self.claim.return_picking_ids, self.claim.sudo().credit_note_ids
 
-    def _pay(self, amount=None, bills=None):
+    def _pay(self, amount=None, bills=None, user=None):
         wizard = (
             self.env["account.payment.register"]
-            .with_user(self.accountant)
+            .with_user(user or self.accountant)
             .with_context(active_model="account.move", active_ids=(bills or self.bill).ids)
             .create({"amount": amount} if amount else {})
         )
@@ -38,6 +38,14 @@ class TestSettlement(DockClaimCommon):
             self._pay(187.01)
         self._pay(187.0)
         self.assertAlmostEqual(self.bill.amount_residual, 33.0)
+
+    def test_hold_works_for_a_bookkeeper_without_any_claim_role(self):
+        bookkeeper = self._create_role_user("bookkeeper", "base.group_user,account.group_account_invoice")
+        other_bill = self._short_and_damaged()[2]
+        self._pay(bills=other_bill, user=bookkeeper)
+        self.assertAlmostEqual(other_bill.amount_residual, 0.0, msg="bills without a claim are paid as before")
+        with self.assertRefused("under an open supplier claim"):
+            self._pay(user=bookkeeper)
 
     def test_hold_lasts_until_the_credit_note_is_posted(self):
         _return, credit_note = self._approve()

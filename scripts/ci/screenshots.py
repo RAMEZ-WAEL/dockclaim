@@ -1,7 +1,7 @@
 """Walk through the demo as every role in a real browser and keep pictures, the claim notice and a silent film.
 
-The walk follows docs/demo-script.md. Any uncaught browser error or missing element stops it, so an outdated picture
-cannot go unnoticed.
+The walk makes the clicks of docs/demo-script.md, so taking the pictures also rehearses the demo. Any uncaught browser
+error or missing element stops it, so an outdated picture or script cannot go unnoticed.
 """
 
 import contextlib
@@ -90,6 +90,26 @@ def click(page, selector):
     page.wait_for_timeout(500)
 
 
+def menu(page, *names):
+    for name in names:
+        click(page, f".o_menu_sections :text-is('{name}'), .o-dropdown--menu .o-dropdown-item:text-is('{name}')")
+
+
+def open_app(page, name):
+    click(page, ".o_navbar_apps_menu button")
+    click(page, f".o_app:has-text('{name}')")
+
+
+def open_claim(page, reference):
+    menu(page, "Claims")
+    click(page, ".o_switch_view.o_list")
+    click(page, f".o_data_row:has-text('{reference}') td[name=partner_id]")
+
+
+def expect_status(page, name):
+    expect(page.locator(".o_statusbar_status .o_arrow_button_current")).to_have_text(name)
+
+
 def shot(page, name):
     # The caption belongs to the film. A picture shows the product as it is.
     page.screenshot(path=MEDIA / f"{name}.png", style="#film-caption { display: none }")
@@ -122,19 +142,21 @@ def main(walk):
         click(page, ".o_dock_claim_card[data-card=exposure]")
         shot(page, "unclaimed-shortages")
 
-    with walk.as_user("clerk", "/odoo/unclaimed-shortages", "Dock clerk: raises the claim, sees no amounts") as page:
+    with walk.as_user("clerk", "/odoo/dockclaim", "Dock clerk: raises the claim, sees no amounts") as page:
+        menu(page, "Unclaimed Shortages")
         click(page, ".o_data_row:has-text('DB-4471') .o_list_record_selector input")
         click(page, ".o_control_panel button:has-text('Create Claims')")
         add_line(page, "Ball bearing", "Damaged", 5, "Box 7 crushed, rings bent")
         click(page, "button[name=action_submit]")
-        expect(page.locator(".o_statusbar_status .o_arrow_button_current")).to_have_text("To Approve")
+        expect_status(page, "To Approve")
         claim_id = page.url.rstrip("/").rsplit("/", 1)[-1]
         shot(page, "clerk-claim")
     with walk.as_user("clerk", "/odoo/dockclaim") as page:
         shot(page, "clerk-overview")
 
-    bills = "/odoo/action-account.action_move_in_invoice_type"
-    with walk.as_user("accountant", bills, "Accountant: cannot pay the disputed part") as page:
+    with walk.as_user("accountant", "/odoo", "Accountant: cannot pay the disputed part") as page:
+        open_app(page, "Invoicing")
+        menu(page, "Vendors", "Bills")
         click(page, ".o_data_row:has-text('INV-DB-4471') td[name=invoice_partner_display_name]")
         shot(page, "disputed-bill")
         click(page, ".o_form_statusbar button:has-text('Pay')")
@@ -142,23 +164,22 @@ def main(walk):
         expect(page.locator(".o_dialog").last).to_contain_text("under an open supplier claim")
         shot(page, "payment-hold")
 
-    with walk.as_user(
-        "approver", "/odoo/supplier-claims?view_type=list", "Buyer: an approval the server refuses"
-    ) as page:
-        click(page, ".o_data_row:has-text('KP-0356') td[name=partner_id]")
+    with walk.as_user("approver", "/odoo/dockclaim", "Buyer: an approval the server refuses") as page:
+        open_claim(page, "KP-0356")
         click(page, "button[name=action_approve]")
         expect(page.locator(".o_dialog .modal-body")).to_contain_text("only 0 are")
         shot(page, "blocked-approval")
 
-    claim_path = f"/odoo/supplier-claims/{claim_id}"
-    with walk.as_user("approver", claim_path, "Buyer: approves, Odoo creates return and credit note") as page:
+    with walk.as_user("approver", "/odoo/dockclaim", "Buyer: approves, Odoo creates return and credit note") as page:
+        open_claim(page, "DB-4471")
         click(page, "button[name=action_approve]")
-        expect(page.locator(".o_statusbar_status .o_arrow_button_current")).to_have_text("Approved")
+        expect_status(page, "Approved")
         shot(page, "approved-claim")
         click(page, "button[name=action_open_returns]")
         shot(page, "return-transfer")
 
-    with walk.as_user("accountant", claim_path, "Accountant: finds a native vendor credit note") as page:
+    with walk.as_user("accountant", "/odoo/dockclaim", "Accountant: posts a native vendor credit note") as page:
+        open_claim(page, "DB-4471")
         click(page, "button[name=action_open_credit_notes]")
         expect(page.locator(".o_last_breadcrumb_item").first).to_contain_text("Credit Note")
         shot(page, "vendor-credit-note")
@@ -166,6 +187,20 @@ def main(walk):
         assert response.ok, response.status
         assert response.headers["content-type"] == "application/pdf"
         (MEDIA / "sample-claim-notice.pdf").write_bytes(response.body())
+        click(page, "button[name=action_post]")
+        expect_status(page, "Posted")
+
+    with walk.as_user("clerk", "/odoo/dockclaim", "Dock clerk: ships the damaged goods, the claim settles") as page:
+        open_claim(page, "DB-4471")
+        click(page, "button[name=action_open_returns]")
+        click(page, "button[name=button_validate]")
+        expect_status(page, "Done")
+        click(page, ".breadcrumb-item:has-text('DCL/') a")
+        expect_status(page, "Settled")
+        shot(page, "settled-claim")
+
+    with walk.as_user("employee", "/odoo/dockclaim") as page:
+        shot(page, "employee-refused")
 
     with walk.as_user("approver", "/odoo/dockclaim", viewport=PHONE) as page:
         shot(page, "phone-overview")

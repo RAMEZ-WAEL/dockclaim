@@ -1012,7 +1012,7 @@ msgstr ""
 
 #. module: dock_claim
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__qty_drafted
-msgid "In Draft Claims"
+msgid "In Drafts"
 msgstr ""
 
 #. module: dock_claim
