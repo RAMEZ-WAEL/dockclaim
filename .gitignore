@@ -15,3 +15,5 @@ __pycache__/
 .vscode/
 
 # Private development tools
+# Assembled deliverables
+delivery/
