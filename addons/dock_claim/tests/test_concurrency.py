@@ -42,7 +42,7 @@ class TestConcurrency(DockClaimCommon):
             "pay_during_credit",
             "repair",
         )
-        for case in ("submit", "pay_first", "claim_first", *submitted):
+        for case in ("submit", "pay_first", "claim_first", "loss", "two_losses", *submitted):
             _order, receipt, bill, claim = cls._short_and_damaged()
             cls.cases[case] = {"receipt": receipt, "bill": bill, "claim": claim}
         cls.cases["submit"]["rival"] = cls._claim(
@@ -207,6 +207,41 @@ class TestConcurrency(DockClaimCommon):
         self.assertIsNone(error, "both fit into the four missing units per product")
         self.assertEqual(attempts, 2)
         self.assertEqual(self._fresh(rival).state, "submitted")
+
+    def _accept_loss(self, case, user):
+        shortage = self._exposure(case["claim"].purchase_id.order_line)
+
+        def accept(env):
+            rows = shortage.with_env(env).with_user(user.id)
+            env["dock.claim.loss"].with_user(user.id)._accept(rows, "Supplier refused")
+
+        return accept
+
+    @mute_logger("odoo.sql_db")
+    def test_loss_and_claim_for_the_same_missing_units(self):
+        """Giving up the units touches no bill. Only the order line can tell the two transactions apart."""
+        case = self.cases["loss"]
+        error, attempts = self._race(
+            self._accept_loss(case, self.approver),
+            lambda env: case["claim"].with_env(env).with_user(self.clerk.id).action_submit(),
+        )
+        self.assertIsInstance(error, UserError)
+        self.assertIn("are claimed as missing, but only 0 are", str(error))
+        self.assertEqual(attempts, 2)
+        self.assertEqual(self._fresh(case["claim"]).state, "draft")
+
+    @mute_logger("odoo.sql_db")
+    def test_two_approvers_accept_the_same_loss(self):
+        case = self.cases["two_losses"]
+        error, attempts = self._race(
+            self._accept_loss(case, self.approver), self._accept_loss(case, self.second_approver)
+        )
+        self.assertIsInstance(error, UserError)
+        self.assertIn("missing goods left", str(error))
+        self.assertEqual(attempts, 2)
+        order_line = self._fresh(case["claim"]).purchase_id.order_line
+        losses = order_line.env["dock.claim.loss"].search([("purchase_line_id", "=", order_line.id)])
+        self.assertEqual(losses.mapped("quantity"), [10.0])
 
     # Payments ------------------------------------------------------------
 

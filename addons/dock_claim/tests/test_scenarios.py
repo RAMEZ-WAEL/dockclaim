@@ -318,6 +318,22 @@ class TestTrackedGoods(DockClaimCommon):
         with self.assertRefused("cover 0 that are not returned or claimed"):
             rival.action_submit()
 
+    def test_every_role_can_open_and_print_a_claim_with_serial_numbers(self):
+        """An accountant is no inventory user, but has to see which units a credit note is for."""
+        _order, receipt = self._receive_tracked("serial", dict.fromkeys(("SN1", "SN2"), 1), 2)
+        claim = self._claim_lots(receipt, self.lots[0], 1)
+        claim.action_submit()
+        claim.with_user(self.approver).action_approve()
+        for user in (self.clerk, self.approver, self.accountant):
+            with self.subTest(user=user.login):
+                # What the form asks the server for.
+                lots = {"lot_ids": {"fields": {"display_name": {}}}}
+                data = claim.with_user(user).web_read({"line_ids": {"fields": lots}})
+                self.assertEqual(data[0]["line_ids"][0]["lot_ids"][0]["display_name"], "SN1")
+        reports = self.env["ir.actions.report"].with_user(self.accountant)
+        for report in ("report_claim_notice", "report_claim_settlement"):
+            self.assertTrue(reports._render_qweb_html(f"dock_claim.{report}", claim.ids)[0])
+
     def test_a_missing_serial_needs_no_number(self):
         """Nobody knows the number of a unit that never arrived."""
         _order, receipt = self._receive_tracked("serial", dict.fromkeys(("SN1", "SN2"), 1), 3)
