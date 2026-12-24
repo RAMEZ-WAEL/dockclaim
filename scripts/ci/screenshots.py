@@ -136,7 +136,8 @@ def set_problem(page, row, problem):
         click(page, f".o_select_menu_item:has-text('{problem}')")
 
 
-def main(walk):
+def dispute(walk):
+    """Steps 1 to 4: raise the claim, then try to pay the bill and to approve a wrong claim. Returns the claim id."""
     with walk.as_user("approver", "/odoo/dockclaim", "Buyer: goods were billed but never arrived") as page:
         shot(page, "overview")
         click(page, ".o_dock_claim_card[data-card=exposure]")
@@ -169,7 +170,11 @@ def main(walk):
         click(page, "button[name=action_approve]")
         expect(page.locator(".o_dialog .modal-body")).to_contain_text("only 0 are")
         shot(page, "blocked-approval")
+    return claim_id
 
+
+def settle_claim(walk, claim_id):
+    """Steps 5 to 8: approve, post, ship, and be refused without a role."""
     with walk.as_user("approver", "/odoo/dockclaim", "Buyer: approves, Odoo creates return and credit note") as page:
         open_claim(page, "DB-4471")
         click(page, "button[name=action_approve]")
@@ -210,7 +215,7 @@ MEDIA.mkdir(exist_ok=True)
 with sync_playwright() as playwright:
     chromium = playwright.chromium.launch(args=["--no-sandbox"])
     current = Walk(chromium)
-    main(current)
+    settle_claim(current, dispute(current))
     chromium.close()
 (MEDIA / "raw").rmdir()
 if current.errors:
