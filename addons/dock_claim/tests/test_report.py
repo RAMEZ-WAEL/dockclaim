@@ -25,6 +25,18 @@ class TestClaimNotice(HttpCase, DockClaimCommon):
                 self.assertIn(expected, text)
         self.assertEqual(len(pages), 1)
 
+    def test_notice_does_not_announce_a_cancelled_return(self):
+        _order, _receipt, _bill, claim = self._short_and_damaged()
+        claim.action_submit()
+        claim.with_user(self.approver).action_approve()
+        cancelled = claim.return_picking_ids
+        cancelled.action_cancel()
+        claim.with_user(self.approver).action_repair_documents()
+        report = self.env["ir.actions.report"].with_user(self.approver)
+        html = report._render_qweb_html("dock_claim.report_claim_notice", claim.ids)[0].decode()
+        self.assertIn((claim.return_picking_ids - cancelled).name, html)
+        self.assertNotIn(cancelled.name, html)
+
     def test_notice_composer_is_prepared_but_nothing_is_sent(self):
         _order, _receipt, _bill, claim = self._short_and_damaged()
         claim.action_submit()

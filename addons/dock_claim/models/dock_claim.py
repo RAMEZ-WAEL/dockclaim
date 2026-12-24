@@ -191,6 +191,7 @@ class DockClaim(models.Model):
     def _search_is_late(self, operator, value):
         if operator != "in":
             return NotImplemented
+        self.flush_model(["submitted_on", "deadline_date"])
         query = SQL(
             "SELECT id FROM dock_claim WHERE COALESCE(submitted_on::date, %s) > deadline_date",
             fields.Date.context_today(self),
@@ -238,8 +239,8 @@ class DockClaim(models.Model):
         for claim in self:
             allocations = claim.line_ids.allocation_ids
             if allocations:
-                claim.amount_untaxed = sum(allocations.mapped("amount_untaxed"))
-                claim.amount_total = sum(allocations.mapped("amount_total"))
+                claim.amount_untaxed = sum(row._in_claim_currency(row.amount_untaxed) for row in allocations)
+                claim.amount_total = sum(row._in_claim_currency(row.amount_total) for row in allocations)
                 claim.amount_company = sum(allocations.mapped("amount_company"))
                 continue
             estimate = sum(line.quantity * line.purchase_line_id.price_unit_discounted for line in claim.line_ids)
@@ -472,7 +473,13 @@ class DockClaim(models.Model):
         for line in self.line_ids:
             balance = balances.get(line.purchase_line_id.id)
             if not balance:
-                raise UserError(self.env._("%s is not on a confirmed purchase order.", line.product_id.display_name))
+                raise UserError(
+                    self.env._(
+                        "%s cannot be claimed. Its purchase order is not confirmed, or it is a kit that is received as "
+                        "separate components.",
+                        line.product_id.display_name,
+                    )
+                )
             uom = line.uom_id
             if uom.compare(balance.credit_balance, 0) < 0:
                 raise UserError(line._message_over_billed(balance))
@@ -497,28 +504,34 @@ class DockClaim(models.Model):
 
     def _create_missing_return(self):
         self.ensure_one()
-        lines = self.line_ids.filtered("qty_to_return")
-        if not lines:
-            return
-        wizard = self.env["stock.return.picking"].create({"picking_id": self.picking_id.id})
-        wizard.product_return_moves = [
-            Command.clear(),
-            *(
-                Command.create(
-                    {
-                        "product_id": line.product_id.id,
-                        "move_id": line.move_id.id,
-                        "quantity": line.uom_id._compute_quantity(line.qty_to_return, line.move_id.product_uom),
-                        "to_refund": True,
-                        "dock_claim_line_id": line.id,
-                    }
-                )
-                for line in lines
-            ),
-        ]
-        picking = self.env["stock.picking"].browse(wizard.action_create_returns()["res_id"])
-        picking.origin = f"{self.name} ({self.picking_id.name})"
-        self.message_post(body=self.env._("Return %s created.", picking._get_html_link()))
+        to_return = self.line_ids.filtered("qty_to_return")
+        # Usually one transfer. Several only if the goods were already moved to different places.
+        for location, lines in to_return.grouped(lambda line: line._last_move().location_dest_id).items():
+            # The next transfer of the receipt may already have reserved the units that go back.
+            for line in lines:
+                next_moves = line._last_move().move_dest_ids
+                next_moves.filtered(lambda move: move.state not in ("done", "cancel"))._do_unreserve()
+            wizard = self.env["stock.return.picking"].create({"picking_id": self.picking_id.id})
+            if location != self.picking_id.location_dest_id:
+                wizard.dock_claim_location_id = location
+            wizard.product_return_moves = [
+                Command.clear(),
+                *(
+                    Command.create(
+                        {
+                            "product_id": line.product_id.id,
+                            "move_id": line.move_id.id,
+                            "quantity": line._qty_to_return_in_move_uom(),
+                            "to_refund": True,
+                            "dock_claim_line_id": line.id,
+                        }
+                    )
+                    for line in lines
+                ),
+            ]
+            picking = self.env["stock.picking"].browse(wizard.action_create_returns()["res_id"])
+            picking.origin = f"{self.name} ({self.picking_id.name})"
+            self.message_post(body=self.env._("Return %s created.", picking._get_html_link()))
 
     def _create_missing_credit_notes(self):
         self.ensure_one()

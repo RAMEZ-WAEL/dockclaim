@@ -46,6 +46,23 @@ class StockMove(models.Model):
         quantity = self.quantity if self.state == "done" else self.product_uom_qty
         return self.product_uom._compute_quantity(quantity, uom, round=False)
 
+    def _dock_claim_last_move(self, quantity):
+        """The move that brought ``quantity`` units of this receipt to where they are now, in the unit of the move.
+
+        With two or three receipt steps, goods leave the receiving location after the receipt. Returning them from
+        there anyway would leave negative stock at the dock and units on the shelf that are gone.
+        """
+        self.ensure_one()
+        gone = self.move_dest_ids.filtered(
+            lambda move: move.location_id == self.location_dest_id
+            and (move.state == "done" or (move.origin_returned_move_id == self and move.state != "cancel"))
+        )
+        remaining = self.quantity - sum(move._dock_claim_active_qty(self.product_uom) for move in gone)
+        onward = gone.filtered(lambda move: move.location_dest_id.usage == "internal")
+        if not onward or self.product_uom.compare(remaining, quantity) >= 0:
+            return self
+        return max(onward, key=lambda move: move.quantity)._dock_claim_last_move(quantity)
+
     def _dock_claim_returnable(self):
         """Received units not yet returned nor reserved by an open claim, by move id, in the unit of the order.
 

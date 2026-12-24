@@ -3,6 +3,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 
 from .dock_claim import GROUP_ACCOUNTANT, GROUP_APPROVER, GROUP_CLERK
+from .dock_claim_exposure import SHORTAGE_DOMAIN
 
 RECOVERY_PERIOD_DAYS = 90
 LIST_LIMIT = 6
@@ -90,7 +91,7 @@ class DockClaim(models.Model):
         return card
 
     def _overview_exposure_card(self, with_amount):
-        domain = [("shortage_balance", ">", 0)]
+        domain = SHORTAGE_DOMAIN
         card = {
             "key": "exposure",
             "label": self.env._("Billed, missing, unclaimed"),

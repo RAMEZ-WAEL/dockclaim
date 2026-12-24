@@ -63,7 +63,11 @@ class AccountMove(models.Model):
         return super()._post(soft)
 
     def _check_dock_claim_quantities(self):
-        """The accountant may post less than claimed, if the supplier accepted only a part, but never more."""
+        """The accountant may post less than claimed, if the supplier accepted only a part, but never more.
+
+        The balances are checked again as well. Between approval and posting the supplier may have corrected the bill
+        or delivered the missing goods, and crediting them then would be wrong.
+        """
         for move in self:
             if move.dock_claim_id.workflow_state != "approved":
                 raise UserError(
@@ -90,6 +94,8 @@ class AccountMove(models.Model):
                             credited=allocation.claim_line_id._format_qty(credited),
                         )
                     )
+            move.dock_claim_id.line_ids.purchase_line_id._dock_claim_lock()
+            move.dock_claim_id._check_quantities()
 
     def action_open_dock_claims(self):
         self.ensure_one()

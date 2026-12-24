@@ -87,11 +87,12 @@
                     </div>
                 </div>
 
-                <div t-if="o.return_picking_ids" style="page-break-inside: avoid">
+                <t t-set="returns" t-value="o.return_picking_ids.filtered(lambda picking: picking.state != 'cancel')"/>
+                <div t-if="returns" style="page-break-inside: avoid">
                     <strong>Goods sent back to you</strong>
                     <p>
                         Damaged and wrong items leave our warehouse with transfer
-                        <span t-out="', '.join(o.return_picking_ids.mapped('name'))"/>.
+                        <span t-out="', '.join(returns.mapped('name'))"/>.
                     </p>
                 </div>
             </div>

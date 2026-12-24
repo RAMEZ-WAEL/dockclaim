@@ -4,6 +4,9 @@ from odoo.tools import SQL
 
 from .dock_claim import MONEY_GROUPS
 
+# The first condition only makes the second one cheap: see ``may_be_short``.
+SHORTAGE_DOMAIN = [("may_be_short", "=", True), ("shortage_balance", ">", 0)]
+
 
 class DockClaimExposure(models.Model):
     """Billed, credited, received and expected quantities of every purchase order line.
@@ -41,6 +44,10 @@ class DockClaimExposure(models.Model):
     )
     credit_balance = fields.Float("Creditable", digits="Product Unit", readonly=True)
     shortage_balance = fields.Float("Missing", digits="Product Unit", readonly=True)
+    may_be_short = fields.Boolean(
+        readonly=True,
+        help="Cheap test on stored columns. A line without it cannot be short, so its balances need no calculation.",
+    )
     exposure_amount = fields.Monetary(
         "Money at Risk", currency_field="company_currency_id", readonly=True, groups=MONEY_GROUPS
     )
@@ -48,7 +55,14 @@ class DockClaimExposure(models.Model):
     # Tells the ORM what to flush before the query runs.
     _depends = {
         "purchase.order": ["state", "partner_id", "company_id"],
-        "purchase.order.line": ["order_id", "product_id", "product_uom_id", "qty_received", "qty_received_method"],
+        "purchase.order.line": [
+            "order_id",
+            "product_id",
+            "product_uom_id",
+            "qty_invoiced",
+            "qty_received",
+            "qty_received_method",
+        ],
         "account.move": ["state", "move_type"],
         "account.move.line": ["purchase_line_id", "quantity", "product_uom_id", "balance", "display_type"],
         "stock.move": [
@@ -71,10 +85,16 @@ class DockClaimExposure(models.Model):
 
     @property
     def _table_query(self):
-        """One row per stockable order line.
+        """One row per stockable order line, except kits.
+
+        A kit is billed as one product and received as its components, so the two quantities cannot be compared.
 
         The LATERAL subqueries are evaluated per order line through the ``purchase_line_id`` indexes. A lookup of a
         few lines, which is what the guard does, therefore never aggregates the whole ledger.
+
+        ``may_be_short`` lets PostgreSQL drop most lines before those subqueries when all shortages are listed. It
+        has to be true for every short line. ``qty_invoiced`` is at least what is posted minus what is credited, so
+        a shortage needs either more invoiced than received, or received goods that are on their way back.
         """
         return SQL(
             """
@@ -91,6 +111,16 @@ class DockClaimExposure(models.Model):
                        pol.product_id,
                        pol.product_uom_id AS uom_id,
                        company.currency_id AS company_currency_id,
+                       (pol.qty_invoiced > COALESCE(pol.qty_received, 0)
+                        OR pol.id IN (SELECT open_return.purchase_line_id
+                                        FROM stock_move open_return
+                                        JOIN stock_location dest ON dest.id = open_return.location_dest_id
+                                       WHERE open_return.state NOT IN ('done', 'cancel')
+                                         AND open_return.purchase_line_id IS NOT NULL
+                                         AND dest.usage = 'supplier')
+                        OR pol.id IN (SELECT claimed_return.purchase_line_id
+                                        FROM dock_claim_line claimed_return
+                                       WHERE claimed_return.qty_to_return > 0)) AS may_be_short,
                        bill.billed AS qty_billed,
                        bill.credited AS qty_credited,
                        claim_credit.reserved AS qty_reserved,
@@ -160,6 +190,10 @@ class DockClaimExposure(models.Model):
                  WHERE po.state = 'purchase'
                    AND pol.display_type IS NULL
                    AND pol.qty_received_method = 'stock_moves'
+                   AND NOT EXISTS (SELECT 1
+                                     FROM stock_move component
+                                    WHERE component.purchase_line_id = pol.id
+                                      AND component.product_id != pol.product_id)
               ) balance
             """
         )

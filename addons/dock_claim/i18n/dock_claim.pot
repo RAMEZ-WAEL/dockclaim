@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 15:39+0000\n"
-"PO-Revision-Date: 2026-12-24 15:39+0000\n"
+"POT-Creation-Date: 2026-12-24 16:15+0000\n"
+"PO-Revision-Date: 2026-12-24 16:15+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -17,10 +17,10 @@ msgstr ""
 
 #. module: dock_claim
 #. odoo-python
-#: code:addons/dock_claim/models/account_payment_register.py:0
+#: code:addons/dock_claim/models/account_partial_reconcile.py:0
 msgid ""
-"%(bills)s: part of the amount is under an open supplier claim. Pay at most "
-"%(payable)s now, or settle the claim first."
+"%(bill)s: %(disputed)s of this bill is under an open supplier claim. Pay at "
+"most %(payable)s on it now, or settle the claim first."
 msgstr ""
 
 #. module: dock_claim
@@ -84,6 +84,14 @@ msgid ""
 msgstr ""
 
 #. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/dock_claim.py:0
+msgid ""
+"%s cannot be claimed. Its purchase order is not confirmed, or it is a kit "
+"that is received as separate components."
+msgstr ""
+
+#. module: dock_claim
 #. odoo-javascript
 #: code:addons/dock_claim/static/src/overview/overview.js:0
 msgid "%s days late"
@@ -105,12 +113,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/dock_claim/models/dock_claim.py:0
 msgid "%s is not a validated receipt of a purchase order."
-msgstr ""
-
-#. module: dock_claim
-#. odoo-python
-#: code:addons/dock_claim/models/dock_claim.py:0
-msgid "%s is not on a confirmed purchase order."
 msgstr ""
 
 #. module: dock_claim
@@ -427,6 +429,13 @@ msgstr ""
 #. module: dock_claim
 #: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
 msgid "Changes requested by"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_dock_claim_exposure__may_be_short
+msgid ""
+"Cheap test on stored columns. A line without it cannot be short, so its "
+"balances need no calculation."
 msgstr ""
 
 #. module: dock_claim
@@ -797,7 +806,7 @@ msgstr ""
 #. module: dock_claim
 #: model:ir.model.fields,field_description:dock_claim.field_account_move__display_name
 #: model:ir.model.fields,field_description:dock_claim.field_account_move_line__display_name
-#: model:ir.model.fields,field_description:dock_claim.field_account_payment_register__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_account_partial_reconcile__display_name
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim__display_name
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__display_name
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__display_name
@@ -811,6 +820,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:dock_claim.field_res_partner__display_name
 #: model:ir.model.fields,field_description:dock_claim.field_stock_move__display_name
 #: model:ir.model.fields,field_description:dock_claim.field_stock_picking__display_name
+#: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking__display_name
 #: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking_line__display_name
 msgid "Display Name"
 msgstr ""
@@ -834,6 +844,11 @@ msgstr ""
 #. module: dock_claim
 #: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking_line__dock_claim_line_id
 msgid "Dock Claim Line"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking__dock_claim_location_id
+msgid "Dock Claim Location"
 msgstr ""
 
 #. module: dock_claim
@@ -955,7 +970,7 @@ msgstr ""
 #. module: dock_claim
 #: model:ir.model.fields,field_description:dock_claim.field_account_move__id
 #: model:ir.model.fields,field_description:dock_claim.field_account_move_line__id
-#: model:ir.model.fields,field_description:dock_claim.field_account_payment_register__id
+#: model:ir.model.fields,field_description:dock_claim.field_account_partial_reconcile__id
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim__id
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim_accept_loss__id
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim_allocation__id
@@ -969,6 +984,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:dock_claim.field_res_partner__id
 #: model:ir.model.fields,field_description:dock_claim.field_stock_move__id
 #: model:ir.model.fields,field_description:dock_claim.field_stock_picking__id
+#: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking__id
 #: model:ir.model.fields,field_description:dock_claim.field_stock_return_picking_line__id
 msgid "ID"
 msgstr ""
@@ -1063,6 +1079,11 @@ msgstr ""
 #. module: dock_claim
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim_loss__amount
 msgid "Lost Value"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim_exposure__may_be_short
+msgid "May Be Short"
 msgstr ""
 
 #. module: dock_claim
@@ -1270,14 +1291,14 @@ msgid "Overview"
 msgstr ""
 
 #. module: dock_claim
-#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__is_late
-#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
-msgid "Past Deadline"
+#: model:ir.model,name:dock_claim.model_account_partial_reconcile
+msgid "Partial Reconcile"
 msgstr ""
 
 #. module: dock_claim
-#: model:ir.model,name:dock_claim.model_account_payment_register
-msgid "Pay"
+#: model:ir.model.fields,field_description:dock_claim.field_dock_claim__is_late
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_search
+msgid "Past Deadline"
 msgstr ""
 
 #. module: dock_claim
@@ -1495,6 +1516,11 @@ msgstr ""
 #. module: dock_claim
 #: model:ir.model.fields,field_description:dock_claim.field_dock_claim_line__return_move_ids
 msgid "Return Moves"
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model,name:dock_claim.model_stock_return_picking
+msgid "Return Picking"
 msgstr ""
 
 #. module: dock_claim
@@ -1923,6 +1949,13 @@ msgstr ""
 msgid ""
 "When a supplier refuses a claim, an approver can select the shortage under Unclaimed Shortages and\n"
 "               accept the loss with a reason."
+msgstr ""
+
+#. module: dock_claim
+#: model:ir.model.fields,help:dock_claim.field_stock_return_picking__dock_claim_location_id
+msgid ""
+"Where the claimed goods are now, when they already left the receiving "
+"location."
 msgstr ""
 
 #. module: dock_claim

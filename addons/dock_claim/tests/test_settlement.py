@@ -1,3 +1,4 @@
+from odoo import Command, fields
 from odoo.exceptions import ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
@@ -18,11 +19,11 @@ class TestSettlement(DockClaimCommon):
         self.claim.with_user(self.approver).action_approve()
         return self.claim.return_picking_ids, self.claim.sudo().credit_note_ids
 
-    def _pay(self, amount=None):
+    def _pay(self, amount=None, bills=None):
         wizard = (
             self.env["account.payment.register"]
             .with_user(self.accountant)
-            .with_context(active_model="account.move", active_ids=self.bill.ids)
+            .with_context(active_model="account.move", active_ids=(bills or self.bill).ids)
             .create({"amount": amount} if amount else {})
         )
         wizard.action_create_payments()
@@ -60,7 +61,86 @@ class TestSettlement(DockClaimCommon):
             wizard.create({"group_payment": False}).action_create_payments()
         with self.assertRefused("under an open supplier claim"):
             wizard.create({"group_payment": True}).action_create_payments()
-        wizard.create({"group_payment": True, "amount": 198.0}).action_create_payments()
+        # 198 is what both bills allow together, but Odoo would put more than 187 of it on the disputed one.
+        with self.assertRefused("Pay at most"):
+            wizard.create({"group_payment": True, "amount": 198.0}).action_create_payments()
+        self._pay(187.0)
+        self._pay(bills=other)
+        self.assertEqual((self.bill.amount_residual, other.amount_residual), (33.0, 0.0))
+
+    def _journal(self, journal_type):
+        return self.env["account.journal"].search(
+            [("type", "=", journal_type), ("company_id", "=", self.company_a.id)], limit=1
+        )
+
+    def _outgoing_payment(self, amount):
+        """A payment entered by hand, without telling Odoo which bill it is for."""
+        payment = (
+            self.env["account.payment"]
+            .with_user(self.accountant)
+            .create(
+                {
+                    "payment_type": "outbound",
+                    "partner_type": "supplier",
+                    "partner_id": self.supplier.id,
+                    "amount": amount,
+                    "journal_id": self._journal("bank").id,
+                }
+            )
+        )
+        payment.action_post()
+        return payment.move_id.line_ids.filtered(lambda line: line.account_id.account_type == "liability_payable")
+
+    def test_payment_entered_by_hand_cannot_settle_the_disputed_amount(self):
+        payable = self._outgoing_payment(220.0)
+        with self.assertRefused(r"Pay at most .*187\.00"):
+            self.bill.with_user(self.accountant).js_assign_outstanding_line(payable.id)
+        self.assertAlmostEqual(self.bill.amount_residual, 220.0)
+        self.bill.with_user(self.accountant).js_assign_outstanding_line(self._outgoing_payment(187.0).id)
+        self.assertAlmostEqual(self.bill.amount_residual, 33.0)
+
+    def test_payment_entered_by_hand_is_matched_once_the_claim_is_settled(self):
+        _return, credit_note = self._approve()
+        payable = self._outgoing_payment(220.0)
+        credit_note.with_user(self.accountant).action_post()
+        self.bill.with_user(self.accountant).js_assign_outstanding_line(payable.id)
+        self.assertAlmostEqual(self.bill.amount_residual, 0.0)
+        self.assertAlmostEqual(payable.amount_residual, 33.0, msg="the overpaid part stays open with the supplier")
+
+    def test_journal_entry_cannot_settle_the_disputed_amount(self):
+        bill_line = self.bill.line_ids.filtered(lambda line: line.display_type == "payment_term")
+        entry = self.env["account.move"].create(
+            {
+                "journal_id": self._journal("general").id,
+                "line_ids": [
+                    Command.create(
+                        {"account_id": bill_line.account_id.id, "partner_id": self.supplier.id, "debit": 220.0}
+                    ),
+                    Command.create({"account_id": bill_line.account_id.id, "credit": 220.0}),
+                ],
+            }
+        )
+        entry.action_post()
+        with self.assertRefused("under an open supplier claim"):
+            (bill_line | entry.line_ids.filtered("debit")).with_user(self.accountant).reconcile()
+
+    def test_hold_in_a_foreign_currency_ignores_exchange_differences(self):
+        euro = self.env.ref("base.EUR")
+        euro.active = True
+        self.env["res.currency.rate"].create(
+            [
+                {"name": day, "rate": rate, "currency_id": euro.id, "company_id": self.company_a.id}
+                for day, rate in (("2020-01-01", 0.5), (fields.Date.today(), 0.8))
+            ]
+        )
+        order = self._purchase([(self.nut, 100, 2.0)], currency_id=euro.id)
+        receipt = self._receive(order, {self.nut: 90})
+        bill = self._bill(order, invoice_date="2024-01-10")
+        self._claim(receipt, [(self.nut, "shortage", 10)]).action_submit()
+        with self.assertRefused("Pay at most"):
+            self._pay(198.01, bill)
+        self._pay(198.0, bill)
+        self.assertAlmostEqual(bill.amount_residual, 22.0)
 
     def test_hold_can_be_switched_off_per_company(self):
         self.company_a.dock_claim_payment_hold = False
@@ -85,6 +165,34 @@ class TestSettlement(DockClaimCommon):
         _return, credit_note = self._approve()
         credit_note.invoice_line_ids[0].with_user(self.accountant).quantity = 50
         with self.assertRefused("the claim covers"):
+            credit_note.with_user(self.accountant).action_post()
+
+    def test_bill_corrected_after_approval_blocks_the_credit_note(self):
+        """The supplier sent a corrected bill for 90 units, so nothing billed is missing any more."""
+        _return, credit_note = self._approve()
+        self.bill.button_draft()
+        self.bill.invoice_line_ids.quantity = 90
+        self.bill.action_post()
+        with self.assertRefused("only 0 are"):
+            credit_note.with_user(self.accountant).action_post()
+        self.claim.with_user(self.approver).action_cancel("The supplier corrected the bill.")
+        self.assertEqual(credit_note.state, "cancel")
+
+    def test_bill_cancelled_after_approval_blocks_the_credit_note(self):
+        _return, credit_note = self._approve()
+        self.bill.button_draft()
+        self.bill.button_cancel()
+        with self.assertRefused("more units would be credited than were billed"):
+            credit_note.with_user(self.accountant).action_post()
+
+    def test_goods_arriving_after_approval_block_the_credit_note(self):
+        _return, credit_note = self._approve()
+        late_receipt = self.receipt.copy()
+        late_receipt.move_ids.product_uom_qty = 10
+        late_receipt.action_confirm()
+        late_receipt.move_ids.write({"quantity": 10, "picked": True})
+        late_receipt.button_validate()
+        with self.assertRefused("only 0 are"):
             credit_note.with_user(self.accountant).action_post()
 
     def test_unrelated_line_on_the_credit_note_is_refused(self):

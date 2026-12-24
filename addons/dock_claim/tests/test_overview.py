@@ -3,6 +3,8 @@ from datetime import timedelta
 from odoo import fields
 from odoo.tests import tagged
 
+from odoo.addons.dock_claim.models.dock_claim_exposure import SHORTAGE_DOMAIN
+
 from .common import DockClaimCommon
 
 
@@ -72,6 +74,51 @@ class TestOverview(DockClaimCommon):
         self.assertNotIn("missing", self._cards(self.approver)[0])
         self.approved.return_picking_ids.action_cancel()
         self.assertEqual(self._cards(self.approver)[0]["missing"]["count"], 1)
+
+    def _assert_prefilter_is_complete(self, step):
+        Exposure = self.env["dock.claim.exposure"]
+        short = Exposure.search([("shortage_balance", ">", 0)])
+        self.assertEqual(Exposure.search(SHORTAGE_DOMAIN), short, step)
+        return len(short)
+
+    def test_prefilter_never_hides_a_shortage(self):
+        """Walk one order through every kind of document and compare the fast list with the complete one."""
+        seen = []
+
+        def check(step):
+            self.env.invalidate_all()
+            seen.append((step, self._assert_prefilter_is_complete(step)))
+
+        order = self._purchase([(self.bolt, 100, 2.0)])
+        check("ordered")
+        receipt = self._receive(order, {self.bolt: 90}, backorder=True)
+        check("partly received")
+        bill = self._bill(order, post=False)
+        check("draft bill")
+        bill.action_post()
+        check("billed, backorder open")
+        (order.picking_ids - receipt).action_cancel()
+        check("backorder cancelled")
+        claim = self._claim(receipt, [(self.bolt, "shortage", 10), (self.bolt, "damaged", 5)])
+        claim.action_submit()
+        check("claimed")
+        claim.with_user(self.approver).action_approve()
+        check("approved")
+        credit_note = claim.sudo().credit_note_ids
+        damaged = credit_note.invoice_line_ids.filtered(lambda line: line.quantity == 5)
+        damaged.with_user(self.accountant).quantity = 3
+        credit_note.with_user(self.accountant).action_post()
+        check("supplier refused two damaged units, return still open")
+        claim.return_picking_ids.action_cancel()
+        check("return cancelled")
+        claim.with_user(self.approver).action_repair_documents()
+        self._ship_return(claim.return_picking_ids.filtered(lambda picking: picking.state != "cancel"))
+        check("returned")
+        wizard = self.env["stock.return.picking"].create({"picking_id": receipt.id})
+        wizard.product_return_moves.quantity = 7
+        wizard.action_create_returns()
+        check("plain return without a credit note")
+        self.assertGreater(len({count for _step, count in seen}), 1, "the walk has to pass short and complete states")
 
     def test_exposure_list_creates_grouped_draft_claims(self):
         other = self._purchase([(self.bolt, 5, 1.0), (self.nut, 5, 1.0)])

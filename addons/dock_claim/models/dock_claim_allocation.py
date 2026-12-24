@@ -70,6 +70,12 @@ class DockClaimAllocation(models.Model):
             allocation.is_credited = bool(posted)
             allocation.amount_recovered = abs(sum(posted.mapped("balance")))
 
+    def _in_claim_currency(self, amount):
+        """The supplier may bill in another currency than the order, and one claim can cover bills in both."""
+        return self.currency_id._convert(
+            amount, self.claim_id.currency_id, self.company_id, self.bill_id.invoice_date or self.bill_id.date
+        )
+
     def _prepare_credit_note_line_vals(self):
         self.ensure_one()
         bill_line = self.bill_line_id

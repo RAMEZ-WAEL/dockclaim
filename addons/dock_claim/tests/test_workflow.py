@@ -129,6 +129,24 @@ class TestWorkflow(DockClaimCommon):
     # Rejection, correction, cancellation, invalid transitions
     # ------------------------------------------------------------------
 
+    def test_bill_in_another_currency_than_the_order(self):
+        """The order is in company currency, the supplier billed in euro. 10 euro must not be shown as 10 dollar."""
+        euro = self.env.ref("base.EUR")
+        euro.active = True
+        self.env["res.currency.rate"].create(
+            {"name": "2020-01-01", "rate": 0.5, "currency_id": euro.id, "company_id": self.company_a.id}
+        )
+        order = self._purchase([(self.bolt, 100, 2.0)])
+        receipt = self._receive(order, {self.bolt: 90})
+        bill = self._bill(order, post=False)
+        bill.currency_id = euro
+        bill.invoice_line_ids.price_unit = 1.0
+        bill.action_post()
+        claim = self._claim(receipt, [(self.bolt, "shortage", 10)])
+        claim.action_submit()
+        self.assertRecordValues(claim.sudo(), [{"amount_untaxed": 20.0, "amount_total": 22.0, "amount_company": 20.0}])
+        self.assertAlmostEqual(bill.dock_claim_disputed_amount, 11.0, msg="in the currency of the bill")
+
     def test_rejection_needs_a_reason_and_frees_the_units(self):
         order, receipt, _bill, claim = self._short_and_damaged()
         claim.action_submit()
@@ -277,6 +295,17 @@ class TestWorkflow(DockClaimCommon):
         with self.assertRefused("never billed"):
             claim.action_submit()
 
+    def test_kit_is_refused_instead_of_miscounted(self):
+        """Odoo receives a kit as its components, on moves that point to the order line of the kit."""
+        order = self._purchase([(self.bolt, 10, 2.0)])
+        self._bill(order)
+        receipt = self._receive(order, {self.bolt: 9})
+        receipt.move_ids.copy({"product_id": self.nut.id, "state": "draft", "picking_id": False})
+        self.assertFalse(self.env["dock.claim.exposure"].search([("order_id", "=", order.id)]))
+        claim = self._claim(receipt, [(self.bolt, "shortage", 1)])
+        with self.assertRefused("received as separate components"):
+            claim.action_submit()
+
     def test_draft_bill_does_not_count_as_billed(self):
         order = self._purchase([(self.bolt, 10, 2.0)])
         receipt = self._receive(order, {self.bolt: 8})
@@ -371,6 +400,14 @@ class TestWorkflow(DockClaimCommon):
         self.assertEqual(claim.state, "approved")
         self.assertEqual(claim.decision_reason, "Supplier agreed by phone, call of 14:20.")
         self.assertTrue(receipt)
+
+    def test_late_filter_sees_changes_that_are_not_in_the_database_yet(self):
+        self.supplier.with_company(self.company_a).dock_claim_window_days = 7
+        order = self._purchase([(self.bolt, 10, 1.0)])
+        claim = self._claim(self._receive(order), [(self.bolt, "damaged", 1)])
+        claim.picking_id.date_done -= timedelta(days=8)
+        self.assertIn(claim, self.env["dock.claim"].search([("is_late", "=", True)]))
+        self.assertNotIn(claim, self.env["dock.claim"].search([("is_late", "=", False)]))
 
     def test_claim_on_the_last_day_is_not_late(self):
         _order, _receipt, _bill, claim = self._short_and_damaged()

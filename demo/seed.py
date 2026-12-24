@@ -224,6 +224,7 @@ def seed(env):
             "Portland",
             us,
         )
+        env["stock.warehouse"].search([("company_id", "=", north.id)], limit=1).name = "Portland"
         remember("company_north", north)
     south = ref("company_south")
     if not south:

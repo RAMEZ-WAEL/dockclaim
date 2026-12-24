@@ -197,6 +197,16 @@ class DockClaimLine(models.Model):
         self.env["dock.claim.allocation"].sudo().create(vals_list)
 
     # ------------------------------------------------------------------
+    # Return
+    # ------------------------------------------------------------------
+
+    def _qty_to_return_in_move_uom(self):
+        return self.uom_id._compute_quantity(self.qty_to_return, self.move_id.product_uom)
+
+    def _last_move(self):
+        return self.move_id._dock_claim_last_move(self._qty_to_return_in_move_uom())
+
+    # ------------------------------------------------------------------
     # Messages
     # ------------------------------------------------------------------
 
