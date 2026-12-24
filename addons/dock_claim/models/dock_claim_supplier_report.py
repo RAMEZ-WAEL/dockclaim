@@ -21,6 +21,7 @@ class DockClaimSupplierReport(models.Model):
     company_id = fields.Many2one("res.company", readonly=True)
     company_currency_id = fields.Many2one("res.currency", readonly=True)
     month = fields.Date(string="Bill Month", readonly=True)
+    month_label = fields.Char(string="Month", readonly=True, help="Year and month of the bill date.")
     bill_count = fields.Integer("Bills", readonly=True)
     disputed_bill_count = fields.Integer("Bills With a Claim", readonly=True)
     billed_value = fields.Monetary(
@@ -61,6 +62,7 @@ class DockClaimSupplierReport(models.Model):
                    bill.company_id,
                    company.currency_id AS company_currency_id,
                    DATE_TRUNC('month', bill.invoice_date)::date AS month,
+                   TO_CHAR(DATE_TRUNC('month', bill.invoice_date), 'YYYY-MM') AS month_label,
                    COUNT(DISTINCT bill.id) AS bill_count,
                    COUNT(DISTINCT bill.id) FILTER (WHERE claimed.bill_line_id IS NOT NULL) AS disputed_bill_count,
                    SUM(bill_line.balance) AS billed_value,

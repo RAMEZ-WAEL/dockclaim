@@ -7,7 +7,7 @@
             <list string="Supplier Discrepancies" create="0" edit="0" delete="0" action="action_open_claims" type="object">
                 <field name="company_currency_id" column_invisible="True"/>
                 <field name="partner_id"/>
-                <field name="month"/>
+                <field name="month_label"/>
                 <field name="bill_count" sum="Bills"/>
                 <field name="disputed_bill_count" sum="With a claim"/>
                 <field name="billed_value" sum="Billed"/>

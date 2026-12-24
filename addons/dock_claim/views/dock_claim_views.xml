@@ -8,6 +8,7 @@
                 <field name="workflow_state" invisible="1"/>
                 <field name="is_late" invisible="1"/>
                 <field name="needs_evidence" invisible="1"/>
+                <field name="has_tracked_goods" invisible="1"/>
                 <field name="company_id" invisible="1"/>
                 <field name="currency_id" invisible="1"/>
                 <field name="company_currency_id" invisible="1"/>
@@ -131,6 +132,7 @@
                                     <field name="kind"/>
                                     <field name="quantity"/>
                                     <field name="lot_ids" widget="many2many_tags" groups="stock.group_production_lot"
+                                           column_invisible="not parent.has_tracked_goods"
                                            options="{'no_create': True}"
                                            readonly="tracking == 'none' or not requires_return"
                                            required="tracking != 'none' and requires_return"/>
@@ -143,10 +145,13 @@
                             <field name="description" nolabel="1"
                                    placeholder="Describe what the team found when unloading."
                                    readonly="workflow_state != 'draft'"/>
-                            <group>
-                                <field name="evidence_ids" widget="many2many_binary" string="Photos for the supplier"
+                            <div class="my-3" invisible="workflow_state in ('rejected', 'cancelled') and not evidence_ids">
+                                <field name="evidence_ids" widget="many2many_binary" nolabel="1"
                                        readonly="workflow_state not in ('draft', 'submitted', 'approved')"/>
-                            </group>
+                                <span class="text-muted small">
+                                    Printed in the claim notice. Files in the chatter stay internal.
+                                </span>
+                            </div>
                             <group class="oe_subtotal_footer"
                                    groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant">
                                 <field name="amount_untaxed"/>

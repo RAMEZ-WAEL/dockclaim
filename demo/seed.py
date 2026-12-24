@@ -62,6 +62,23 @@ def draw_logo(text, color):
     return base64.b64encode(buffer.getvalue())
 
 
+def draw_photo(caption):
+    """A drawn crate with a broken corner. Obviously not a photograph, and it says so."""
+    image = Image.new("RGB", (1200, 800), "#cbd5e1")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 620, 1200, 800), fill="#94a3b8")
+    draw.rectangle((280, 220, 920, 660), fill="#b98b52", outline="#7c5a30", width=8)
+    for y in (330, 440, 550):
+        draw.line((280, y, 920, y), fill="#7c5a30", width=5)
+    draw.polygon([(920, 220), (920, 420), (840, 350), (790, 300), (700, 220)], fill="#334155")
+    draw.line([(700, 220), (735, 290), (790, 300), (810, 365), (870, 380), (920, 440)], fill="#7f1d1d", width=8)
+    draw.text((40, 30), caption, fill="#0f172a", font=ImageFont.load_default(size=40))
+    draw.text((40, 740), "Drawn for the demo, not a real photo", fill="#0f172a", font=ImageFont.load_default(size=28))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=85)
+    return buffer.getvalue()
+
+
 def configure_company(company, name, logo_text, color, currency, street, city, country):
     currency.active = True
     company.write(
@@ -126,7 +143,7 @@ class Flow:
     def as_user(self, user, records):
         return records.with_user(user).with_context(allowed_company_ids=[self.company.id])
 
-    def purchase(self, lines, received_days_ago, received, reference, billed=None):
+    def purchase(self, lines, received_days_ago, received, reference, billed=None, serials=()):
         """Order, receive and bill. ``lines``: ``[(product, quantity, price)]``; ``received``: quantity by product."""
         with at(received_days_ago + 8):
             order = self.env["purchase.order"].create(
@@ -146,6 +163,9 @@ class Flow:
             receipt = order.picking_ids
             for move in receipt.move_ids:
                 move.quantity = received.get(move.product_id, move.product_uom_qty)
+                if move.product_id.tracking == "serial":
+                    for line, serial in zip(move.move_line_ids, serials, strict=True):
+                        line.lot_name = serial
                 move.picked = True
             receipt.with_context(skip_backorder=True, picking_ids_not_to_backorder=receipt.ids).button_validate()
         with at(received_days_ago, 11):
@@ -157,7 +177,27 @@ class Flow:
             bill.action_post()
         return order, receipt, bill
 
-    def claim(self, receipt, lines, days_ago, description):
+    def pay(self, days_ago, bill=None, amount=0.0, memo=""):
+        """Pay one bill in full, or send money that names no bill."""
+        with at(days_ago, 12):
+            if bill:
+                self.as_user(self.accountant, self.env["account.payment.register"]).with_context(
+                    active_model="account.move", active_ids=bill.ids
+                ).create({}).action_create_payments()
+                return None
+            payment = self.as_user(self.accountant, self.env["account.payment"]).create(
+                {
+                    "payment_type": "outbound",
+                    "partner_type": "supplier",
+                    "partner_id": self.supplier.id,
+                    "amount": amount,
+                    "memo": memo,
+                }
+            )
+            payment.action_post()
+            return payment
+
+    def claim(self, receipt, lines, days_ago, description, **values):
         """``lines``: ``[(product, problem, quantity, observation)]``."""
         order_lines = {line.product_id: line for line in receipt.purchase_id.order_line}
         with at(days_ago, 13):
@@ -165,6 +205,7 @@ class Flow:
                 {
                     "picking_id": receipt.id,
                     "description": description,
+                    **values,
                     "line_ids": [
                         Command.create(
                             {
@@ -263,7 +304,9 @@ def seed(env):
     if not south.dock_claim_approver_id:
         south.dock_claim_approver_id = south_approver
 
-    def product(key, name, code, cost):
+    env.ref("base.group_user")._apply_group(env.ref("stock.group_production_lot"))
+
+    def product(key, name, code, cost, tracking="none"):
         return once(
             f"product_{key}",
             lambda: env["product.product"].create(
@@ -271,6 +314,7 @@ def seed(env):
                     "name": name,
                     "default_code": code,
                     "is_storable": True,
+                    "tracking": tracking,
                     "standard_price": cost,
                     "list_price": cost * 1.6,
                     "purchase_method": "receive",
@@ -286,6 +330,8 @@ def seed(env):
     carton = product("carton", "Shipping carton 60x40, bundle", "CTN-6040", 32)
     sensor = product("sensor", "Photoelectric sensor", "SNS-PE12", 58)
     cable = product("cable", "Control cable 4x0.75, 100 m", "CBL-475", 96)
+
+    scanner = product("scanner", "Handheld scanner", "SCN-20", 240, tracking="serial")
 
     def supplier(key, name, city, country, window=0):
         def create():
@@ -349,6 +395,16 @@ def seed(env):
             2,
             "Crate arrived with a broken corner. Driver signed the damage note.",
         )
+        with at(2, 13):
+            upload = flow.as_user(clerk, env["ir.attachment"]).create(
+                {
+                    "name": "crate-OE-7802.jpg",
+                    "raw": draw_photo("Crate OE-7802, Portland dock"),
+                    "res_model": "dock.claim",
+                    "res_id": claim.id,
+                }
+            )
+            claim.evidence_ids = upload
         flow.submit(claim, 2)
         return claim
 
@@ -414,6 +470,53 @@ def seed(env):
             return claim
 
         return create
+
+    # Kestrel sends new goods instead of a credit note. The damaged ones left, the new ones are on their way.
+    def replacement_on_its_way():
+        flow = north_flow(kestrel)
+        _order, receipt, _bill = flow.purchase([(carton, 60, 32)], 9, {carton: 56}, "KP-0349")
+        claim = flow.claim(
+            receipt,
+            [(carton, "shortage", 4, "Counted at the gate"), (carton, "damaged", 6, "Bottom layer soaked")],
+            8,
+            "Four bundles short, six wet.",
+            resolution="replacement",
+        )
+        flow.submit(claim, 8)
+        flow.approve(claim, 7)
+        with at(5):
+            for move in claim.return_picking_ids.move_ids:
+                move.quantity = move.product_uom_qty
+                move.picked = True
+            flow.as_user(clerk, claim.return_picking_ids).button_validate()
+        return claim
+
+    # Two scanners of twelve are broken. Exactly these two go back, not any two from the shelf.
+    def serial_numbers():
+        flow = north_flow(orion)
+        serials = [f"SCN-26-{number:04d}" for number in range(411, 423)]
+        _order, receipt, _bill = flow.purchase([(scanner, 12, 240)], 5, {}, "OE-7795", serials=serials)
+        broken = receipt.move_line_ids.lot_id.filtered(lambda lot: lot.name in ("SCN-26-0414", "SCN-26-0419"))
+        claim = flow.claim(receipt, [(scanner, "damaged", 2, "Display broken")], 4, "Two units do not start.")
+        claim.line_ids.lot_ids = broken
+        flow.submit(claim, 4)
+        flow.approve(claim, 3)
+        return claim
+
+    # The bill was paid before anybody opened the boxes. The credit note is booked, but nobody has used it yet.
+    def credit_not_used():
+        flow = north_flow(harbor)
+        _order, receipt, bill = flow.purchase([(bolt, 100, 18.5)], 26, {bolt: 90}, "HF-2052")
+        flow.pay(25, bill)
+        claim = flow.claim(receipt, [(bolt, "shortage", 10, "")], 24, "Ten boxes short, found after the payment.")
+        flow.submit(claim, 24)
+        flow.approve(claim, 23)
+        flow.settle(claim, 17)
+        return claim
+
+    # Money sent without naming a bill. It is more than what Kestrel can claim undisputedly.
+    def payment_without_bill():
+        return north_flow(kestrel).pay(1, amount=6500, memo="Kestrel, December account")
 
     # The supplier refused a shortage and the approver closed it.
     def accepted_loss():
@@ -499,6 +602,10 @@ def seed(env):
         "claim_late": submitted_after_deadline,
         "claim_draft": draft_near_deadline,
         "claim_waiting": waiting_for_decision,
+        "claim_replacement": replacement_on_its_way,
+        "claim_serials": serial_numbers,
+        "claim_credit_open": credit_not_used,
+        "payment_without_bill": payment_without_bill,
         "claim_south_settled": settled(
             delta,
             [(bearing, 80, 22)],

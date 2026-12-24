@@ -110,8 +110,8 @@
                 </div>
                 <t t-set="photos" t-value="o._evidence_images()"/>
                 <div t-if="photos">
-                    <strong>Photos</strong>
                     <div t-foreach="photos" t-as="photo" class="mt-2" style="page-break-inside: avoid">
+                        <strong t-if="photo_first" class="d-block mb-1">Photos</strong>
                         <img t-att-src="photo['src']" t-att-alt="photo['name']" style="max-width: 100%; max-height: 320px"/>
                         <div class="text-muted small" t-out="photo['name']"/>
                     </div>

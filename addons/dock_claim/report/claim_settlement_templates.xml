@@ -101,7 +101,7 @@
                     </div>
                 </div>
 
-                <h4>Documents</h4>
+                <h4 class="mt-4">Documents</h4>
                 <p t-if="not (o.return_picking_ids or o.replacement_picking_ids or o.credit_note_ids)">None yet.</p>
                 <table t-else="" class="table table-sm table-borderless">
                     <thead style="display: table-header-group">

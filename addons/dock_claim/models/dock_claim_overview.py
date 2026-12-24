@@ -9,7 +9,7 @@ from .dock_claim_exposure import SHORTAGE_DOMAIN
 
 RECOVERY_PERIOD_DAYS = 90
 DISCREPANCY_MONTHS = 12
-# Upper limits in days of the age groups. The last group is open.
+# A claim enters the next age group on this day. The last group is open.
 AGING_DAYS = (7, 14, 30)
 LIST_LIMIT = 6
 
@@ -204,9 +204,12 @@ class DockClaim(models.Model):
                 domain.append(("submitted_on", "<=", fields.Datetime.to_string(now - timedelta(days=newer_than))))
             if days:
                 domain.append(("submitted_on", ">", fields.Datetime.to_string(now - timedelta(days=days))))
-                label = self.env._("%(first)s to %(last)s days", first=newer_than, last=days)
+            if not newer_than:
+                label = self.env._("Less than %s days", days)
+            elif days:
+                label = self.env._("%(first)s to %(last)s days", first=newer_than, last=days - 1)
             else:
-                label = self.env._("Over %s days", newer_than)
+                label = self.env._("%s days or more", newer_than)
             bucket = self._overview_card(f"age_{newer_than}", label, domain, False)
             if with_amount:
                 bucket["amount"] = self._overview_sum(self._name, domain, "amount_disputed")

@@ -144,6 +144,7 @@ class TestOverview(DockClaimCommon):
         )
         payment.action_post()
         self.assertEqual(self._cards(self.accountant)[0]["payments"]["count"], 1)
+        self.assertIn("settles no bill", payment.dock_claim_warning)
         self.assertNotIn("payments", self._cards(self.approver)[0])
 
     def test_clerk_gets_no_amount(self):

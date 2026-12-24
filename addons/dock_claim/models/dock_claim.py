@@ -68,10 +68,11 @@ class DockClaim(models.Model):
     description = fields.Text(string="What happened")
     evidence_ids = fields.Many2many(
         "ir.attachment",
-        string="Evidence for the Supplier",
+        string="Attach photos for the supplier",
         copy=False,
         help="Photos of the damage. Unlike files in the chatter, they are printed in the claim notice.",
     )
+    has_tracked_goods = fields.Boolean(compute="_compute_has_tracked_goods")
     needs_evidence = fields.Boolean(
         compute="_compute_needs_evidence", help="Damaged or wrong goods are claimed without any photo."
     )
@@ -185,7 +186,9 @@ class DockClaim(models.Model):
     amount_untaxed = fields.Monetary(
         string="Claimed (untaxed)", compute="_compute_amounts", store=True, groups=MONEY_GROUPS
     )
-    amount_total = fields.Monetary(string="Claimed", compute="_compute_amounts", store=True, groups=MONEY_GROUPS)
+    amount_total = fields.Monetary(
+        string="Claimed (incl. tax)", compute="_compute_amounts", store=True, groups=MONEY_GROUPS
+    )
     amount_company = fields.Monetary(
         string="Claimed Value",
         compute="_compute_amounts",
@@ -423,6 +426,11 @@ class DockClaim(models.Model):
                     raise AccessError(self.env._("Evidence has to be uploaded to the claim itself."))
                 if is_new:
                     attachment.res_id = claim.id
+
+    @api.depends("line_ids.tracking")
+    def _compute_has_tracked_goods(self):
+        for claim in self:
+            claim.has_tracked_goods = any(line.tracking not in (False, "none") for line in claim.line_ids)
 
     @api.depends("workflow_state", "evidence_ids", "line_ids.kind")
     def _compute_needs_evidence(self):

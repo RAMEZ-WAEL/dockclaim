@@ -3,12 +3,14 @@
     <t t-name="dock_claim.Overview">
         <Layout className="'o_dock_claim_overview o_view_controller h-100 overflow-auto'" display="display">
             <t t-set-slot="layout-actions">
-                <button t-if="state.data.exposure" class="btn btn-secondary me-1 o_dock_claim_print" t-on-click="print">
-                    <i class="fa fa-print me-1" aria-hidden="true"/>Print
-                </button>
-                <button class="btn btn-secondary o_dock_claim_refresh" t-on-click="load" t-att-disabled="state.loading">
-                    <i class="fa fa-refresh me-1" t-att-class="{ 'fa-spin': state.loading }" aria-hidden="true"/>Refresh
-                </button>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-secondary o_dock_claim_refresh" t-on-click="load" t-att-disabled="state.loading">
+                        <i class="fa fa-refresh me-1" t-att-class="{ 'fa-spin': state.loading }" aria-hidden="true"/>Refresh
+                    </button>
+                    <button t-if="state.data.exposure" class="btn btn-secondary o_dock_claim_print" t-on-click="print">
+                        <i class="fa fa-print me-1" aria-hidden="true"/>Print
+                    </button>
+                </div>
             </t>
             <div class="container-fluid py-3" t-att-aria-busy="state.loading ? 'true' : 'false'">
                 <div t-if="state.data.exposure" class="row g-3 mb-4">

@@ -8,7 +8,7 @@ class AccountPayment(models.Model):
     dock_claim_warning = fields.Text(
         compute="_compute_dock_claim_warning",
         compute_sudo=True,
-        help="Set when this payment is not made for a bill and would exceed what is undisputed with the supplier.",
+        help="Set when this payment settles no bill and exceeds what is undisputed with the supplier.",
     )
 
     @api.depends("partner_id", "amount", "currency_id", "payment_type", "partner_type", "state", "company_id")
@@ -17,7 +17,7 @@ class AccountPayment(models.Model):
         for payment in self:
             payment.dock_claim_warning = False
             if (
-                payment.state != "draft"
+                payment.state not in ("draft", "in_process", "paid")
                 or payment.payment_type != "outbound"
                 or payment.partner_type != "supplier"
                 or payment.invoice_ids
@@ -28,6 +28,18 @@ class AccountPayment(models.Model):
             supplier = payment.partner_id.commercial_partner_id
             balance = self.env["account.move.line"]._dock_claim_supplier_balances(company, supplier).get(supplier)
             if not balance:
+                continue
+            if payment.state != "draft":
+                is_excess = company.currency_id.compare_amounts(balance["unmatched"], balance["undisputed"]) > 0
+                if is_excess and payment.move_id.line_ids & balance["lines"]:
+                    payment.dock_claim_warning = self.env._(
+                        "This payment settles no bill. %(unmatched)s was sent to %(supplier)s that way, but only "
+                        "%(undisputed)s is open without a dispute. Match it with undisputed bills, or ask the "
+                        "supplier to confirm what it is for.",
+                        unmatched=company.currency_id.format(balance["unmatched"]),
+                        supplier=supplier.display_name,
+                        undisputed=company.currency_id.format(balance["undisputed"]),
+                    )
                 continue
             amount = payment.currency_id._convert(
                 payment.amount, company.currency_id, company, payment.date or fields.Date.context_today(payment)

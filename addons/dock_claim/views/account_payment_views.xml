@@ -21,7 +21,7 @@
             <list string="Payments to Check" create="0" edit="0" delete="0" action="action_open_business_doc" type="object">
                 <field name="company_currency_id" column_invisible="True"/>
                 <field name="date"/>
-                <field name="partner_id"/>
+                <field name="partner_id" string="Supplier"/>
                 <field name="move_id" string="Payment"/>
                 <field name="ref"/>
                 <field name="amount_residual" string="Not Matched to a Bill" sum="Not matched"/>
@@ -30,11 +30,27 @@
         </field>
     </record>
 
+    <record id="view_payments_to_check_search" model="ir.ui.view">
+        <field name="name">account.move.line.search.payments.to.check</field>
+        <field name="model">account.move.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search string="Search Payments">
+                <field name="partner_id" operator="child_of"/>
+                <field name="ref"/>
+                <group>
+                    <filter name="group_partner" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="action_dock_claim_payments_to_check" model="ir.actions.act_window">
         <field name="name">Payments to Check</field>
         <field name="res_model">account.move.line</field>
         <field name="view_mode">list</field>
         <field name="view_id" ref="view_payments_to_check_list"/>
+        <field name="search_view_id" ref="view_payments_to_check_search"/>
         <field name="domain">[('id', '=', 0)]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No payment to check</p>
