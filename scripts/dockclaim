@@ -157,6 +157,44 @@ cmd_lifecycle() { run_check lifecycle scripts/ci/lifecycle.sh; }
 cmd_mutants() { run_check mutants scripts/ci/mutants.sh; }
 cmd_bench() { run_check bench scripts/ci/bench.sh "$@"; }
 
+cmd_screenshots() {
+    run_check screenshots scripts/ci/screenshots.sh
+    mkdir -p docs/img
+    cp "$ARTIFACTS"/media/*.png "$ARTIFACTS"/media/main-flow.mp4 docs/img/
+    cp "$ARTIFACTS/media/sample-claim-notice.pdf" docs/
+    info "Updated docs/img and docs/sample-claim-notice.pdf. Look at them before you commit."
+}
+
+# Everything that is published. A file outside this list never ends up in the package.
+PUBLIC_FILES=(README.md LICENSE Makefile pyproject.toml .pylintrc .gitignore .dockerignore .github
+    compose.yaml compose.test.yaml addons demo docker docs scripts)
+
+cmd_package() {
+    git rev-parse --verify --quiet HEAD >/dev/null || fail "the package is built from Git, and this is no repository"
+    local version archive tree
+    [ -z "$(git status --porcelain -- "${PUBLIC_FILES[@]}")" ] \
+        || fail "uncommitted changes in public files. Commit them first: $(git status --porcelain -- "${PUBLIC_FILES[@]}")"
+    ensure_local_config
+    version=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' addons/dock_claim/__manifest__.py)
+    archive=dist/dockclaim-$version.zip
+    mkdir -p dist
+    rm -f "$archive"
+    git archive --format=zip --prefix=dockclaim/ --output="$archive" HEAD -- "${PUBLIC_FILES[@]}"
+
+    # Check what a reader gets, not what we meant to give.
+    build_image tooling "$COMPOSE_PROJECT_NAME-tooling"
+    tree=$(mktemp -d)
+    # shellcheck disable=SC2064 # expand now: the variable is local
+    trap "rm -rf '$tree'" EXIT
+    git archive HEAD -- "${PUBLIC_FILES[@]}" | tar -x -C "$tree"
+    chmod -R a+rX "$tree"
+    docker run --rm --network none --volume "$tree:/package:ro" --workdir /package --entrypoint python3 \
+        "$COMPOSE_PROJECT_NAME-tooling" scripts/ci/check_public_files.py || fail "the package holds private data"
+    (cd "$tree" && find . -type f -printf '%8s  %P\n' | sort -k2)
+    info "$archive, $(find "$tree" -type f | wc -l) files, $(du -h "$archive" | cut -f1), commit $(git rev-parse --short HEAD)"
+    sha256sum "$archive"
+}
+
 # Runs the checks side by side and shows the output of each when it is done.
 cmd_verify() {
     cmd_doctor
@@ -164,7 +202,7 @@ cmd_verify() {
     local check failed=0
     local -A pids
     for check in lint test lifecycle; do
-        SKIP_BUILD=1 "$ROOT/scripts/dockclaim" "$check" > "$ARTIFACTS/verify-$check.log" 2>&1 &
+        SKIP_BUILD=1 bash "$ROOT/scripts/dockclaim" "$check" > "$ARTIFACTS/verify-$check.log" 2>&1 &
         pids[$check]=$!
     done
     for check in lint test lifecycle; do
@@ -192,14 +230,14 @@ cmd_clean() {
         [ "$answer" = "$COMPOSE_PROJECT_NAME" ] || fail "not confirmed, nothing was deleted"
     fi
     demo_compose down --volumes --remove-orphans
-    for CHECK in lint test lifecycle mutants bench; do stop_test_stack; done
+    for CHECK in lint test lifecycle mutants bench screenshots; do stop_test_stack; done
     docker image rm "$COMPOSE_PROJECT_NAME-app" "$COMPOSE_PROJECT_NAME-tooling" >/dev/null 2>&1 || true
     rm -f "$LOCAL_DIR/demo_password"
     info "Removed $COMPOSE_PROJECT_NAME"
 }
 
 command=${1:-}
-[ -n "$command" ] || fail "usage: scripts/dockclaim <doctor|demo|credentials|test|lint|lifecycle|mutants|bench|verify|logs|stop|clean>"
+[ -n "$command" ] || fail "usage: scripts/dockclaim <doctor|demo|credentials|test|lint|lifecycle|mutants|bench|verify|screenshots|package|logs|stop|clean>"
 shift
 declare -F "cmd_$command" >/dev/null || fail "unknown command: $command"
 "cmd_$command" "$@"
