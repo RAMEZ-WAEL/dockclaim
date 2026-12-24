@@ -75,7 +75,7 @@ class TestConcurrency(DockClaimCommon):
                             raise AssertionError("the second transaction never had to wait")
                         time.sleep(0.02)
                     outcome["first"] = None
-                except Exception as error:  # noqa: BLE001 - handed over to the assertions
+                except Exception as error:
                     outcome["first"] = error
                     cr.rollback()
                 finally:
@@ -98,7 +98,7 @@ class TestConcurrency(DockClaimCommon):
                     with patch("odoo.service.model.time.sleep"):
                         retrying(attempt, env)
                     outcome["second"] = None
-                except Exception as error:  # noqa: BLE001
+                except Exception as error:
                     outcome["second"] = error
                     cr.rollback()
 

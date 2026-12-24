@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # The same commands a developer runs. The workflow adds nothing that only works on GitHub.
+      - run: make doctor
+      - run: make lint
+      - run: make test
+      - run: make lifecycle
+      - run: make mutants
+      - name: Upload logs and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence
+          path: .artifacts
+          if-no-files-found: ignore

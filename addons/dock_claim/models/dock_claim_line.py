@@ -132,7 +132,9 @@ class DockClaimLine(models.Model):
                 )
             if line.requires_return and not line.move_id:
                 raise ValidationError(
-                    self.env._("%s was not received on this receipt, so it cannot be returned.", line.product_id.display_name)
+                    self.env._(
+                        "%s was not received on this receipt, so it cannot be returned.", line.product_id.display_name
+                    )
                 )
             if float_round(line.quantity, precision_digits=digits) != line.quantity:
                 raise ValidationError(
@@ -180,9 +182,7 @@ class DockClaimLine(models.Model):
                     continue
                 entry["quantity"] -= taken
                 missing -= taken
-                vals_list.append(
-                    {"claim_line_id": line.id, "bill_line_id": entry["bill_line"].id, "quantity": taken}
-                )
+                vals_list.append({"claim_line_id": line.id, "bill_line_id": entry["bill_line"].id, "quantity": taken})
             if line.uom_id.compare(missing, 0) > 0:
                 raise UserError(
                     self.env._(

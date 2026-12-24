@@ -137,38 +137,25 @@ admin           Technical administrator, no claim role
 EOF
 }
 
-cmd_test() {
+# Run a script of scripts/ci in the disposable test stack.
+run_check() {
     ensure_local_config
     trap stop_test_stack EXIT
     build_image test "$COMPOSE_PROJECT_NAME-test-runner"
-    rm -f "$ARTIFACTS"/test.log
-    test_compose run --rm -T runner /opt/dockclaim/scripts/ci/run_tests.sh "$@"
+    test_compose run --rm -T runner "$@"
 }
 
-cmd_lint() {
-    ensure_local_config
-    build_image test "$COMPOSE_PROJECT_NAME-test-runner"
-    COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME-test docker compose -f compose.test.yaml \
-        run --rm -T --no-deps runner /opt/dockclaim/scripts/ci/lint.sh
-}
-
-cmd_lifecycle() {
-    ensure_local_config
-    trap stop_test_stack EXIT
-    build_image test "$COMPOSE_PROJECT_NAME-test-runner"
-    test_compose run --rm -T runner /opt/dockclaim/scripts/ci/lifecycle.sh
-}
-
-cmd_bench() {
-    ensure_local_config
-    trap stop_test_stack EXIT
-    build_image test "$COMPOSE_PROJECT_NAME-test-runner"
-    test_compose run --rm -T runner /opt/dockclaim/scripts/ci/bench.sh "$@"
-}
+# shellcheck disable=SC2120 # arguments come from the command line
+cmd_test() { run_check scripts/ci/run_tests.sh "$@"; }
+cmd_lint() { run_check scripts/ci/lint.sh; }
+cmd_lifecycle() { run_check scripts/ci/lifecycle.sh; }
+cmd_bench() { run_check scripts/ci/bench.sh "$@"; }
+cmd_mutants() { run_check scripts/ci/mutants.sh; }
 
 cmd_verify() {
     cmd_doctor
     cmd_lint
+    # shellcheck disable=SC2119
     cmd_test
     cmd_lifecycle
     info "All checks passed"
@@ -198,7 +185,7 @@ cmd_clean() {
 }
 
 command=${1:-}
-[ -n "$command" ] || fail "usage: scripts/dockclaim <doctor|demo|credentials|test|lint|lifecycle|bench|verify|logs|stop|clean>"
+[ -n "$command" ] || fail "usage: scripts/dockclaim <doctor|demo|credentials|test|lint|lifecycle|mutants|bench|verify|logs|stop|clean>"
 shift
 declare -F "cmd_$command" >/dev/null || fail "unknown command: $command"
 "cmd_$command" "$@"

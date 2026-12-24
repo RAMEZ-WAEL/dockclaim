@@ -59,9 +59,7 @@ class DockClaimAllocation(models.Model):
             allocation.amount_total = allocation.currency_id.round(bill_line.price_total * share)
             allocation.amount_company = allocation.company_currency_id.round(abs(bill_line.balance) * share)
 
-    @api.depends(
-        "quantity", "claim_id.workflow_state", "refund_line_ids.parent_state", "refund_line_ids.balance"
-    )
+    @api.depends("quantity", "claim_id.workflow_state", "refund_line_ids.parent_state", "refund_line_ids.balance")
     def _compute_credit_status(self):
         for allocation in self:
             active = allocation.refund_line_ids.filtered(lambda line: line.parent_state != "cancel")

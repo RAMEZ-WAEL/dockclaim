@@ -28,7 +28,9 @@ class DockClaim(models.Model):
         cards = [self._overview_exposure_card(sees_money)]
         if is_approver:
             cards.append(
-                self._overview_card("to_approve", self.env._("Waiting for a decision"), [("state", "=", "submitted")], True)
+                self._overview_card(
+                    "to_approve", self.env._("Waiting for a decision"), [("state", "=", "submitted")], True
+                )
             )
         elif user.has_group(GROUP_CLERK):
             cards.append(
@@ -122,9 +124,7 @@ class DockClaim(models.Model):
 
     def _overview_deadlines(self, undecided):
         today = fields.Date.context_today(self)
-        claims = self.search(
-            [*undecided, ("deadline_date", "!=", False)], order="deadline_date, id", limit=LIST_LIMIT
-        )
+        claims = self.search([*undecided, ("deadline_date", "!=", False)], order="deadline_date, id", limit=LIST_LIMIT)
         return [
             {
                 "id": claim.id,

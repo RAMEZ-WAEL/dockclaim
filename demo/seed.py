@@ -14,20 +14,19 @@ from contextlib import contextmanager
 from datetime import datetime, time, timedelta
 
 from freezegun import freeze_time
-from PIL import Image, ImageDraw, ImageFont
-
 from odoo import Command
+from PIL import Image, ImageDraw, ImageFont
 
 MODULE = "dock_claim_demo"
 TODAY = datetime.now().date()
 
 
 def ref(key):
-    return env.ref(f"{MODULE}.{key}", raise_if_not_found=False)  # noqa: F821 - provided by odoo shell
+    return env.ref(f"{MODULE}.{key}", raise_if_not_found=False)
 
 
 def remember(key, record):
-    env["ir.model.data"].create(  # noqa: F821
+    env["ir.model.data"].create(
         {"module": MODULE, "name": key, "model": record._name, "res_id": record.id, "noupdate": True}
     )
     return record
@@ -43,8 +42,8 @@ def at(days_ago, hour=10):
     with freeze_time(datetime.combine(TODAY - timedelta(days=days_ago), time(hour)), tick=True):
         yield
         # What a request does before its commit. Without it the chatter would not log the status changes.
-        env.flush_all()  # noqa: F821
-        env.cr.precommit.run()  # noqa: F821
+        env.flush_all()
+        env.cr.precommit.run()
 
 
 # ----------------------------------------------------------------------
@@ -76,17 +75,17 @@ def configure_company(company, name, logo_text, color, currency, street, city, c
             "country_id": country.id,
             "email": "claims@" + name.split()[0].lower() + ".example",
             "phone": "+1 555 0100",
-            "external_report_layout_id": env.ref("web.external_layout_standard").id,  # noqa: F821
+            "external_report_layout_id": env.ref("web.external_layout_standard").id,
         }
     )
-    env["account.chart.template"].try_loading("generic_coa", company=company, install_demo=False)  # noqa: F821
+    env["account.chart.template"].try_loading("generic_coa", company=company, install_demo=False)
     company.currency_id = currency
     return company
 
 
 def create_user(name, login, groups, companies):
     return (
-        env["res.users"]  # noqa: F821
+        env["res.users"]
         .with_context(no_reset_password=True)
         .create(
             {
@@ -96,7 +95,7 @@ def create_user(name, login, groups, companies):
                 "password": os.environ["DEMO_PASSWORD"],
                 "company_id": companies[0].id,
                 "company_ids": [Command.set(companies.ids)],
-                "group_ids": [Command.set([env.ref(group).id for group in groups])],  # noqa: F821
+                "group_ids": [Command.set([env.ref(group).id for group in groups])],
                 "notification_type": "inbox",
             }
         )
@@ -216,8 +215,14 @@ def seed(env):
     north = ref("company_north")
     if not north:
         north = configure_company(
-            env.ref("base.main_company"), "Northwind Components", "Northwind", "#0F766E", usd, "12 Dock Road",
-            "Portland", us,
+            env.ref("base.main_company"),
+            "Northwind Components",
+            "Northwind",
+            "#0F766E",
+            usd,
+            "12 Dock Road",
+            "Portland",
+            us,
         )
         remember("company_north", north)
     south = ref("company_south")
@@ -242,9 +247,7 @@ def seed(env):
     )
     accountant = once(
         "user_accountant",
-        lambda: create_user(
-            "Morgan Ledger", "accountant", ["dock_claim.group_settlement_accountant"], north | south
-        ),
+        lambda: create_user("Morgan Ledger", "accountant", ["dock_claim.group_settlement_accountant"], north | south),
     )
     once("user_employee", lambda: create_user("Riley Officer", "employee", ["base.group_user"], north))
     south_clerk = once(
@@ -327,7 +330,10 @@ def seed(env):
         flow = north_flow(harbor)
         _order, receipt, _bill = flow.purchase([(bolt, 80, 18.5)], 5, {bolt: 74}, "HF-2101")
         return flow.claim(
-            receipt, [(bolt, "shortage", 6, "Pallet label says 80, counted twice")], 4, "Two layers missing on pallet 3."
+            receipt,
+            [(bolt, "shortage", 6, "Pallet label says 80, counted twice")],
+            4,
+            "Two layers missing on pallet 3.",
         )
 
     def waiting_for_decision():
@@ -349,7 +355,9 @@ def seed(env):
     def goods_arrived_meanwhile():
         flow = north_flow(kestrel)
         order, receipt, _bill = flow.purchase([(carton, 50, 32)], 6, {carton: 40}, "KP-0356")
-        claim = flow.claim(receipt, [(carton, "shortage", 10, "One pallet not on the truck")], 5, "Short by one pallet.")
+        claim = flow.claim(
+            receipt, [(carton, "shortage", 10, "One pallet not on the truck")], 5, "Short by one pallet."
+        )
         flow.submit(claim, 5)
         with at(1, 9):
             late_receipt = receipt.copy({"origin": order.name})
@@ -392,7 +400,9 @@ def seed(env):
             flow.as_user(clerk, claim).return_picking_ids.action_cancel()
         return claim
 
-    def settled(partner, lines, received, claim_lines, days_ago, reference, description, accepted=None, flow=north_flow):
+    def settled(
+        partner, lines, received, claim_lines, days_ago, reference, description, accepted=None, flow=north_flow
+    ):
         def create():
             current = flow(partner)
             _order, receipt, _bill = current.purchase(lines, days_ago, received, reference)
@@ -438,7 +448,9 @@ def seed(env):
     def south_waiting():
         flow = south_flow(delta)
         _order, receipt, _bill = flow.purchase([(bearing, 60, 22)], 4, {bearing: 55}, "DB-S118")
-        claim = flow.claim(receipt, [(bearing, "shortage", 5, "Seal of box 3 broken")], 3, "Box 3 was opened in transit.")
+        claim = flow.claim(
+            receipt, [(bearing, "shortage", 5, "Seal of box 3 broken")], 3, "Box 3 was opened in transit."
+        )
         flow.submit(claim, 3)
         return claim
 
@@ -450,16 +462,32 @@ def seed(env):
         "unclaimed_bolts": unclaimed_bolts,
         "unclaimed_sensors": unclaimed_sensors,
         "claim_settled_bearings": settled(
-            delta, [(bearing, 150, 23.5)], {bearing: 141}, [(bearing, "shortage", 9, "Counted at the gate")], 62,
-            "DB-4302", "Nine pieces short against the delivery note.",
+            delta,
+            [(bearing, 150, 23.5)],
+            {bearing: 141},
+            [(bearing, "shortage", 9, "Counted at the gate")],
+            62,
+            "DB-4302",
+            "Nine pieces short against the delivery note.",
         ),
         "claim_settled_motors": settled(
-            orion, [(motor, 10, 305)], {}, [(motor, "damaged", 2, "Terminal box broken")], 48, "OE-7533",
+            orion,
+            [(motor, 10, 305)],
+            {},
+            [(motor, "damaged", 2, "Terminal box broken")],
+            48,
+            "OE-7533",
             "Two motors damaged in transit.",
         ),
         "claim_partly_accepted": settled(
-            harbor, [(bolt, 120, 18)], {bolt: 108}, [(bolt, "shortage", 12, "")], 35, "HF-2040",
-            "One pallet layer missing. Harbor accepted 8 of the 12 boxes.", accepted={bolt: 8},
+            harbor,
+            [(bolt, 120, 18)],
+            {bolt: 108},
+            [(bolt, "shortage", 12, "")],
+            35,
+            "HF-2040",
+            "One pallet layer missing. Harbor accepted 8 of the 12 boxes.",
+            accepted={bolt: 8},
         ),
         "accepted_loss": accepted_loss,
         "claim_rejected": rejected,
@@ -471,8 +499,14 @@ def seed(env):
         "claim_draft": draft_near_deadline,
         "claim_waiting": waiting_for_decision,
         "claim_south_settled": settled(
-            delta, [(bearing, 80, 22)], {bearing: 76}, [(bearing, "shortage", 4, "")], 30, "DB-S097",
-            "Four pieces short.", flow=south_flow,
+            delta,
+            [(bearing, 80, 22)],
+            {bearing: 76},
+            [(bearing, "shortage", 4, "")],
+            30,
+            "DB-S097",
+            "Four pieces short.",
+            flow=south_flow,
         ),
         "claim_south_waiting": south_waiting,
         "south_unclaimed": south_unclaimed,
@@ -490,5 +524,5 @@ def seed(env):
     print(f"Demo data: {created} scenarios created, {len(scenarios) - created} already present, {len(claims)} claims.")
 
 
-seed(env)  # noqa: F821
-env.cr.commit()  # noqa: F821
+seed(env)
+env.cr.commit()

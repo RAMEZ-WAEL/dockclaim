@@ -24,9 +24,7 @@ class TestPerformance(DockClaimCommon):
     def test_quantity_guard_does_not_query_per_line(self):
         small, large = self._claim_with(2), self._claim_with(25)
         self._count_queries(small._check_quantities)
-        self.assertEqual(
-            self._count_queries(large._check_quantities), self._count_queries(small._check_quantities)
-        )
+        self.assertEqual(self._count_queries(large._check_quantities), self._count_queries(small._check_quantities))
 
     def test_overview_does_not_query_per_claim(self):
         self._claim_with(1)

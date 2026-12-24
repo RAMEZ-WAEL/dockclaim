@@ -1,0 +1,12 @@
+[MASTER]
+load-plugins=pylint_odoo
+
+[ODOOLINT]
+valid-odoo-versions=19.0
+license-allowed=Other proprietary
+manifest-required-authors=Ramez Wael
+readme-template-url=https://github.com/OCA/maintainer-tools/blob/master/template/module/README.rst
+
+[MESSAGES CONTROL]
+disable=all
+enable=odoolint

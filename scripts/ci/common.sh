@@ -1,5 +1,9 @@
+# shellcheck shell=bash
 # Shared by the scripts that run inside the test container.
 export LANG=C.UTF-8
+# Artifacts belong to the container user. Let the user on the host delete them.
+umask 000
+# shellcheck disable=SC2153 # set by compose.test.yaml
 export PGHOST=$HOST PGUSER=$USER PGPASSWORD=$PASSWORD
 
 run_odoo() {

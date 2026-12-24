@@ -1,9 +1,8 @@
 from datetime import timedelta
 
 from freezegun import freeze_time
-
 from odoo import Command, fields
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 

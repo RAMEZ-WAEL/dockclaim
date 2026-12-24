@@ -141,20 +141,15 @@ class DockClaimCommon(TestStockValuationCommon):
         """Draft claim raised by a clerk. ``lines``: ``[(product, kind, quantity), ...]``."""
         order_lines = {line.product_id: line for line in receipt.purchase_id.order_line}
         user = user or cls.clerk
-        return (
-            cls._as(user, cls.env["dock.claim"])
-            .create(
-                {
-                    "picking_id": receipt.id,
-                    "line_ids": [
-                        Command.create(
-                            {"purchase_line_id": order_lines[product].id, "kind": kind, "quantity": quantity}
-                        )
-                        for product, kind, quantity in lines
-                    ],
-                    **values,
-                }
-            )
+        return cls._as(user, cls.env["dock.claim"]).create(
+            {
+                "picking_id": receipt.id,
+                "line_ids": [
+                    Command.create({"purchase_line_id": order_lines[product].id, "kind": kind, "quantity": quantity})
+                    for product, kind, quantity in lines
+                ],
+                **values,
+            }
         )
 
     @classmethod

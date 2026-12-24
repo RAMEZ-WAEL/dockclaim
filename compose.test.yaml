@@ -27,4 +27,5 @@ services:
     shm_size: 1gb
     volumes:
       - ./.artifacts:/artifacts
+    working_dir: /opt/dockclaim
     entrypoint: ["/bin/bash"]

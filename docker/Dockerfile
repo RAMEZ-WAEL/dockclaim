@@ -17,6 +17,8 @@ RUN apt-get update \
     && playwright install --with-deps chromium \
     && ln -s "$(find /opt/playwright -type f -name chrome | head -1)" /usr/local/bin/chromium \
     && rm -rf /var/lib/apt/lists/*
+COPY docker/requirements-lint.txt /tmp/requirements-lint.txt
+RUN pip3 install --root-user-action=ignore -r /tmp/requirements-lint.txt
 USER odoo
 
 FROM tooling AS test

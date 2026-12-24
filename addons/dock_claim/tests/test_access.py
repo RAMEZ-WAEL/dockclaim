@@ -1,5 +1,5 @@
 from odoo import Command
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, tagged
 from odoo.tools import mute_logger
 
@@ -68,7 +68,7 @@ class TestAccess(DockClaimCommon):
         }
         for model, users in expected.items():
             for user, permissions in users.items():
-                for operation, allowed in zip(("read", "write", "create", "unlink"), permissions):
+                for operation, allowed in zip(("read", "write", "create", "unlink"), permissions, strict=False):
                     with self.subTest(model=model, user=user.login, operation=operation):
                         self.assertEqual(self.env[model].with_user(user).has_access(operation), allowed)
 
@@ -103,8 +103,10 @@ class TestAccess(DockClaimCommon):
     def test_decision_wizard_adds_no_rights(self):
         claim = self._submit()
         for decision in ("approve", "reject", "request_changes"):
-            wizard = self.env["dock.claim.decision"].with_user(self.clerk).create(
-                {"claim_id": claim.id, "decision": decision, "reason": "trying"}
+            wizard = (
+                self.env["dock.claim.decision"]
+                .with_user(self.clerk)
+                .create({"claim_id": claim.id, "decision": decision, "reason": "trying"})
             )
             with self.assertRaises(AccessError):
                 wizard.action_confirm()

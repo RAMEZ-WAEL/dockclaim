@@ -67,13 +67,18 @@ class AccountMove(models.Model):
         for move in self:
             if move.dock_claim_id.workflow_state != "approved":
                 raise UserError(
-                    self.env._("Supplier claim %s is not approved, so its credit note cannot be posted.", move.dock_claim_id.name)
+                    self.env._(
+                        "Supplier claim %s is not approved, so its credit note cannot be posted.",
+                        move.dock_claim_id.name,
+                    )
                 )
             for line in move.invoice_line_ids.filtered(lambda line: line.display_type == "product"):
                 allocation = line.dock_claim_allocation_id
                 if not allocation:
                     raise UserError(
-                        self.env._("%s is not part of the supplier claim. Use a separate credit note for it.", line.name)
+                        self.env._(
+                            "%s is not part of the supplier claim. Use a separate credit note for it.", line.name
+                        )
                     )
                 credited = line._dock_claim_qty_in(allocation.uom_id)
                 if allocation.uom_id.compare(credited, allocation.quantity) > 0:

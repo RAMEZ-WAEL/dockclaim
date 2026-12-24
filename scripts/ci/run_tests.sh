@@ -9,6 +9,7 @@ TAGS=${1:-/dock_claim}
 DB=dockclaim_test
 LOG=/artifacts/test.log
 
+rm -rf /artifacts/tours
 fresh_database "$DB"
 echo "Running tests $TAGS (log: .artifacts/test.log)"
 status=0

@@ -285,9 +285,9 @@ class DockClaim(models.Model):
         for vals in vals_list:
             check_fields(self, vals, CREATE_FIELDS)
             receipt = self.env["stock.picking"].browse(vals.get("picking_id"))
-            vals["name"] = (
-                self.env["ir.sequence"].with_company(receipt.company_id).next_by_code("dock.claim") or self.env._("New")
-            )
+            vals["name"] = self.env["ir.sequence"].with_company(receipt.company_id).next_by_code(
+                "dock.claim"
+            ) or self.env._("New")
         return super(DockClaim, records).create(vals_list)
 
     def write(self, vals):
@@ -418,7 +418,9 @@ class DockClaim(models.Model):
 
     def _require_reason(self, reason):
         if not (reason or "").strip():
-            raise UserError(self.env._("Give a reason: the requester and the auditor need to understand this decision."))
+            raise UserError(
+                self.env._("Give a reason: the requester and the auditor need to understand this decision.")
+            )
 
     def _record_decision(self, workflow_state, reason):
         self._workflow_write(
@@ -627,4 +629,3 @@ class DockClaim(models.Model):
                 "default_email_layout_xmlid": "mail.mail_notification_light",
             },
         }
-
