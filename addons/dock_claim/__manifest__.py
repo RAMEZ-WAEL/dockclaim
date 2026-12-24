@@ -1,6 +1,6 @@
 {
     "name": "DockClaim: Supplier Claim Recovery",
-    "version": "19.0.1.0.0",
+    "version": "19.0.2.0.0",
     "category": "Supply Chain/Purchase",
     "summary": "Recover money billed for goods that arrived short, damaged or wrong",
     "author": "Ramez Wael",
@@ -23,6 +23,7 @@
         "views/dock_claim_loss_views.xml",
         "views/stock_picking_views.xml",
         "views/account_move_views.xml",
+        "views/account_payment_views.xml",
         "views/res_partner_views.xml",
         "views/res_config_settings_views.xml",
         "views/dock_claim_menus.xml",

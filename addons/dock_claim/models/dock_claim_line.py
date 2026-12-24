@@ -6,7 +6,7 @@ from odoo.tools import float_round
 
 from .guards import check_fields, without_forged_defaults
 
-LINE_FIELDS = frozenset({"claim_id", "sequence", "purchase_line_id", "kind", "quantity", "note"})
+LINE_FIELDS = frozenset({"claim_id", "sequence", "purchase_line_id", "kind", "quantity", "note", "lot_ids"})
 RETURN_KINDS = ("damaged", "wrong_item")
 
 
@@ -52,6 +52,14 @@ class DockClaimLine(models.Model):
         index="btree_not_null",
         help="Move that brought the goods in. The return is made against it.",
     )
+    tracking = fields.Selection(related="product_id.tracking")
+    received_lot_ids = fields.Many2many("stock.lot", compute="_compute_received_lot_ids")
+    lot_ids = fields.Many2many(
+        "stock.lot",
+        string="Lots/Serials",
+        domain="[('id', 'in', received_lot_ids)]",
+        help="Which of the received lots or serial numbers go back. Required for tracked products that are returned.",
+    )
     claimable_qty = fields.Float(
         string="Claimable", digits="Product Unit", compute="_compute_claimable_qty", compute_sudo=True
     )
@@ -62,6 +70,18 @@ class DockClaimLine(models.Model):
         compute="_compute_qty_to_return",
         store=True,
         help="Claimed goods that no active return covers yet. Zero once the claim is closed.",
+    )
+    replacement_move_ids = fields.One2many(
+        "stock.move", "dock_claim_replaces_line_id", string="Replacement Moves", readonly=True
+    )
+    qty_to_replace = fields.Float(
+        digits="Product Unit",
+        compute="_compute_qty_replaced",
+        store=True,
+        help="Units of an approved replacement claim without an active replacement transfer.",
+    )
+    qty_replaced = fields.Float(
+        string="Replaced", digits="Product Unit", compute="_compute_qty_replaced", store=True
     )
 
     _quantity_positive = models.Constraint("CHECK(quantity > 0)", "The claimed quantity must be greater than zero.")
@@ -101,6 +121,28 @@ class DockClaimLine(models.Model):
             covered = sum(move._dock_claim_active_qty(line.uom_id) for move in line.return_move_ids)
             line.qty_to_return = max(line.uom_id.round(line.quantity - covered), 0.0)
 
+    @api.depends(
+        "quantity",
+        "claim_id.workflow_state",
+        "claim_id.resolution",
+        "replacement_move_ids.state",
+        "replacement_move_ids.quantity",
+        "replacement_move_ids.product_uom_qty",
+    )
+    def _compute_qty_replaced(self):
+        for line in self:
+            moves = line.replacement_move_ids
+            done = moves.filtered(lambda move: move.state == "done")
+            line.qty_replaced = line.uom_id.round(sum(move._dock_claim_active_qty(line.uom_id) for move in done))
+            is_expected = line.claim_id.workflow_state == "approved" and line.claim_id.resolution == "replacement"
+            covered = sum(move._dock_claim_active_qty(line.uom_id) for move in moves)
+            line.qty_to_replace = max(line.uom_id.round(line.quantity - covered), 0.0) if is_expected else 0.0
+
+    @api.depends("move_id.move_line_ids.lot_id")
+    def _compute_received_lot_ids(self):
+        for line in self:
+            line.received_lot_ids = line.move_id.move_line_ids.lot_id
+
     @api.depends("purchase_line_id", "kind", "claim_id.picking_id")
     def _compute_claimable_qty(self):
         balances = self.env["dock.claim.exposure"]._get_balances(self.purchase_line_id)
@@ -110,7 +152,11 @@ class DockClaimLine(models.Model):
             if not balance:
                 line.claimable_qty = 0.0
             elif line.kind in RETURN_KINDS:
-                line.claimable_qty = max(min(balance.credit_balance, returnable.get(line.move_id.id, 0.0)), 0.0)
+                limits = [balance.credit_balance, returnable.get(line.move_id.id, 0.0)]
+                if balance.credit_balance < balance.qty_received - balance.qty_returning:
+                    # Units of an unbilled surplus go back first, and without a credit.
+                    limits += [balance.surplus_balance] if balance.qty_received > balance.qty_ordered else []
+                line.claimable_qty = max(min(limits), 0.0)
             else:
                 line.claimable_qty = max(balance.shortage_balance, 0.0)
 
@@ -194,17 +240,71 @@ class DockClaimLine(models.Model):
                         claimed=line._format_qty(line.quantity),
                     )
                 )
-        self.env["dock.claim.allocation"].sudo().create(vals_list)
+        allocations = self.env["dock.claim.allocation"].sudo().create(vals_list)
+        allocations.bill_id._dock_claim_lock()
 
     # ------------------------------------------------------------------
-    # Return
+    # Return and replacement
     # ------------------------------------------------------------------
+
+    def _check_lots(self):
+        """Whoever unpacks the goods knows which serial is broken. Without it Odoo would send back any unit.
+
+        Other open claims on the same lots are subtracted completely, which can only be too careful.
+        """
+        for line in self.filtered(lambda line: line.qty_to_return and line.tracking != "none"):
+            product, uom = line.product_id.display_name, line.product_id.uom_id
+            if not line.lot_ids:
+                raise UserError(self.env._("%s: select the lots or serial numbers that go back.", product))
+            if line.lot_ids - line.received_lot_ids:
+                raise UserError(
+                    self.env._(
+                        "%(product)s: %(lots)s did not arrive with this receipt.",
+                        product=product,
+                        lots=", ".join((line.lot_ids - line.received_lot_ids).mapped("name")),
+                    )
+                )
+            needed = line.uom_id._compute_quantity(line.qty_to_return, uom, round=False)
+            claimed = self.sudo().search(
+                [
+                    ("move_id", "=", line.move_id.id),
+                    ("qty_to_return", ">", 0),
+                    ("lot_ids", "in", line.lot_ids.ids),
+                    ("id", "!=", line.id),
+                ]
+            )
+            available = line.move_id._dock_claim_lot_qty(line.lot_ids) - sum(
+                other.uom_id._compute_quantity(other.qty_to_return, uom, round=False) for other in claimed
+            )
+            is_exact = line.tracking != "serial" or uom.compare(len(line.lot_ids), needed) == 0
+            if not is_exact or uom.compare(available, needed) < 0:
+                raise UserError(
+                    self.env._(
+                        "%(product)s: %(needed)s units go back, but the selected lots or serial numbers cover "
+                        "%(available)s that are not returned or claimed yet.",
+                        product=product,
+                        needed=f"{uom.round(needed):g}",
+                        available=f"{uom.round(max(available, 0.0)):g}",
+                    )
+                )
+
+    def _prepare_replacement_move_vals(self):
+        self.ensure_one()
+        order_line = self.purchase_line_id
+        return {
+            "product_id": self.product_id.id,
+            "product_uom_qty": self.qty_to_replace,
+            "product_uom": self.uom_id.id,
+            "purchase_line_id": order_line.id,
+            "price_unit": order_line.with_company(self.company_id)._get_stock_move_price_unit(),
+            "dock_claim_replaces_line_id": self.id,
+        }
 
     def _qty_to_return_in_move_uom(self):
         return self.uom_id._compute_quantity(self.qty_to_return, self.move_id.product_uom)
 
     def _last_move(self):
-        return self.move_id._dock_claim_last_move(self._qty_to_return_in_move_uom())
+        return self.move_id._dock_claim_last_move(self._qty_to_return_in_move_uom(), self.lot_ids)
 
     # ------------------------------------------------------------------
     # Messages
@@ -242,6 +342,17 @@ class DockClaimLine(models.Model):
             product=self.product_id.display_name,
             claimed=self._format_qty(self.quantity),
             available=self._format_qty(max(self.quantity + balance, 0.0)),
+        )
+
+    def _message_surplus(self, balance):
+        return self.env._(
+            "%(product)s: %(received)s units arrived, but only %(ordered)s were ordered and %(billed)s billed. The "
+            "supplier owes no credit for all of the claimed units. Send the unbilled surplus back with a plain return "
+            "first.",
+            product=self.product_id.display_name,
+            received=self._format_qty(balance.qty_received),
+            ordered=self._format_qty(balance.qty_ordered),
+            billed=self._format_qty(balance.qty_billed),
         )
 
     def _format_qty(self, quantity):

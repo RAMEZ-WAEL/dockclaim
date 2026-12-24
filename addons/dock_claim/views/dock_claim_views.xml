@@ -30,6 +30,14 @@
                             groups="dock_claim.group_claim_approver"
                             context="{'default_claim_id': id, 'default_decision': 'reject'}"
                             invisible="workflow_state != 'submitted'"/>
+                    <button name="%(dock_claim.action_dock_claim_decision)d" type="action" string="Ask for Replacement"
+                            groups="dock_claim.group_claim_approver"
+                            context="{'default_claim_id': id, 'default_decision': 'change_resolution'}"
+                            invisible="state not in ('submitted', 'approved') or resolution != 'refund'"/>
+                    <button name="%(dock_claim.action_dock_claim_decision)d" type="action" string="Ask for Credit Note"
+                            groups="dock_claim.group_claim_approver"
+                            context="{'default_claim_id': id, 'default_decision': 'change_resolution'}"
+                            invisible="state not in ('submitted', 'approved') or resolution != 'replacement'"/>
                     <button name="action_send_notice" type="object" string="Send Notice"
                             groups="dock_claim.group_claim_approver" invisible="workflow_state != 'approved'"/>
                     <button name="%(dock_claim.action_report_claim_notice)d" type="action" string="Print Notice"
@@ -47,8 +55,8 @@
                     An approver can only accept this claim as an exception, with a reason.
                 </div>
                 <div class="alert alert-danger mb-0" role="alert" invisible="document_state != 'missing'">
-                    A return or credit note of this claim was cancelled, deleted or completed short. Part of the claim
-                    is no longer covered by a document.
+                    A return, credit note or replacement of this claim was cancelled, deleted or completed short. Part
+                    of the claim is no longer covered by a document.
                 </div>
                 <div class="alert alert-info mb-0" role="alert"
                      invisible="not decision_reason or workflow_state != 'draft'">
@@ -60,6 +68,10 @@
                         <button name="action_open_returns" type="object" class="oe_stat_button" icon="fa-truck"
                                 invisible="return_picking_count == 0">
                             <field name="return_picking_count" widget="statinfo" string="Returns"/>
+                        </button>
+                        <button name="action_open_replacements" type="object" class="oe_stat_button" icon="fa-refresh"
+                                invisible="replacement_picking_count == 0">
+                            <field name="replacement_picking_count" widget="statinfo" string="Replacements"/>
                         </button>
                         <button name="action_open_credit_notes" type="object" class="oe_stat_button"
                                 icon="fa-pencil-square-o" invisible="credit_note_count == 0"
@@ -76,6 +88,8 @@
                                    options="{'no_create': True}"/>
                             <field name="purchase_id"/>
                             <field name="partner_id"/>
+                            <field name="resolution" widget="radio" options="{'horizontal': true}"
+                                   readonly="workflow_state != 'draft'"/>
                             <field name="supplier_reference"
                                    readonly="workflow_state not in ('draft', 'submitted', 'approved')"/>
                         </group>
@@ -89,6 +103,11 @@
                                    decoration-danger="document_state == 'missing'"
                                    decoration-info="document_state == 'pending'"
                                    decoration-success="document_state == 'done'"/>
+                            <field name="credit_state" widget="badge" invisible="credit_state == 'none'"
+                                   decoration-info="credit_state == 'draft'"
+                                   decoration-warning="credit_state == 'open'"
+                                   decoration-success="credit_state == 'used'"
+                                   groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
@@ -102,8 +121,14 @@
                                     <field name="sequence" widget="handle"
                                            column_invisible="parent.workflow_state != 'draft'"/>
                                     <field name="purchase_line_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="tracking" column_invisible="True"/>
+                                    <field name="received_lot_ids" column_invisible="True"/>
                                     <field name="kind"/>
                                     <field name="quantity"/>
+                                    <field name="lot_ids" widget="many2many_tags" groups="stock.group_production_lot"
+                                           options="{'no_create': True}"
+                                           readonly="tracking == 'none' or not requires_return"
+                                           required="tracking != 'none' and requires_return"/>
                                     <field name="claimable_qty" column_invisible="parent.workflow_state != 'draft'"
                                            decoration-danger="quantity &gt; claimable_qty"/>
                                     <field name="uom_id" groups="uom.group_uom"/>
@@ -118,6 +143,8 @@
                                 <field name="amount_untaxed"/>
                                 <field name="amount_total" class="oe_subtotal_footer_separator"/>
                                 <field name="amount_recovered" invisible="workflow_state != 'approved'"/>
+                                <field name="amount_disputed" invisible="not amount_disputed"/>
+                                <field name="amount_open_credit" invisible="not amount_open_credit"/>
                             </group>
                         </page>
                         <page string="Bills" name="allocations" invisible="workflow_state not in ('submitted', 'approved')"
@@ -130,7 +157,9 @@
                                     <field name="quantity"/>
                                     <field name="amount_untaxed"/>
                                     <field name="amount_total" sum="Total"/>
+                                    <field name="amount_disputed" sum="On hold"/>
                                     <field name="is_credited" string="Credited"/>
+                                    <field name="qty_replaced" optional="show"/>
                                 </list>
                             </field>
                         </page>
@@ -141,6 +170,7 @@
                                 <field name="decided_on"/>
                                 <field name="decision_reason"/>
                                 <field name="settled_on" invisible="not settled_on"/>
+                                <field name="days_to_settle" invisible="not settled_on"/>
                             </group>
                         </page>
                     </notebook>
@@ -166,6 +196,12 @@
                 <field name="company_currency_id" column_invisible="True"/>
                 <field name="amount_company" sum="Claimed" optional="show"/>
                 <field name="amount_recovered" sum="Recovered" optional="show"/>
+                <field name="amount_disputed" sum="Still disputed" optional="hide"/>
+                <field name="amount_open_credit" sum="Credit not used yet" optional="hide"/>
+                <field name="resolution" optional="hide"/>
+                <field name="submitted_on" optional="hide"/>
+                <field name="days_to_settle" avg="Average days" optional="hide"/>
+                <field name="credit_state" optional="hide"/>
                 <field name="document_state" optional="hide"/>
                 <field name="activity_ids" widget="list_activity" optional="hide"/>
                 <field name="state" widget="badge" decoration-info="state == 'submitted'"
@@ -232,11 +268,16 @@
                 <separator/>
                 <filter name="past_deadline" string="Past Deadline" domain="[('is_late', '=', True)]"/>
                 <filter name="needs_repair" string="Needs Repair" domain="[('document_state', '=', 'missing')]"/>
+                <filter name="open_credit" string="Credit Not Used Yet" domain="[('credit_state', '=', 'open')]"
+                        groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant"/>
+                <separator/>
+                <filter name="replacement" string="Replacement Goods" domain="[('resolution', '=', 'replacement')]"/>
                 <separator/>
                 <filter name="created" string="Created On" date="create_date"/>
                 <group>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                     <filter name="group_supplier" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_resolution" string="Settlement" context="{'group_by': 'resolution'}"/>
                     <filter name="group_requester" string="Raised By" context="{'group_by': 'requester_id'}"/>
                     <filter name="group_deadline" string="Deadline" context="{'group_by': 'deadline_date:week'}"/>
                 </group>

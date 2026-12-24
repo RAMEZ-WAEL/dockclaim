@@ -27,8 +27,6 @@ class AccountPartialReconcile(models.Model):
                 # An exchange difference has no amount in the currency of the bill and settles none of it.
                 settled[bill] += partial.credit_amount_currency
         bills = self.env["account.move"].union(*settled)
-        # A claim can be submitted or decided in the same transaction, which does not refresh the computed amount.
-        bills.invalidate_recordset(["dock_claim_disputed_amount"])
         for bill in bills.filtered("company_id.dock_claim_payment_hold"):
             currency, disputed = bill.currency_id, bill.dock_claim_disputed_amount
             if (

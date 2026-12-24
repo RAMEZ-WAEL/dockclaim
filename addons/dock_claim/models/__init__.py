@@ -3,6 +3,7 @@ from . import res_config_settings
 from . import res_partner
 from . import purchase_order_line
 from . import dock_claim
+from . import dock_claim_documents
 from . import dock_claim_line
 from . import dock_claim_allocation
 from . import dock_claim_exposure
@@ -10,5 +11,8 @@ from . import dock_claim_loss
 from . import dock_claim_overview
 from . import stock_picking
 from . import stock_move
+from . import stock_rule
 from . import account_move
+from . import account_move_line
+from . import account_payment
 from . import account_partial_reconcile

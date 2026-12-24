@@ -3,9 +3,12 @@ from . import test_concurrency
 from . import test_loss
 from . import test_multi_company
 from . import test_overview
+from . import test_payments
 from . import test_performance
 from . import test_receipt_steps
+from . import test_replacement
 from . import test_report
+from . import test_scenarios
 from . import test_settlement
 from . import test_ui
 from . import test_workflow

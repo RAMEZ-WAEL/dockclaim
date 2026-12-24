@@ -16,6 +16,10 @@ class DockClaimExposure(models.Model):
 
         credit_balance   = billed - credited - reserved by open claims
         shortage_balance = credit_balance - (received - being returned) - still expected - accepted as lost
+        surplus_balance  = credit_balance - min(ordered, received - being returned)
+
+    ``surplus_balance`` only matters when more arrived than was ordered. Broken units of an unbilled surplus cost
+    nothing, so there is nothing to credit. Below zero, the supplier would be paid for fewer units than are kept.
     """
 
     _name = "dock.claim.exposure"
@@ -32,6 +36,7 @@ class DockClaimExposure(models.Model):
     product_id = fields.Many2one("product.product", readonly=True)
     uom_id = fields.Many2one("uom.uom", string="Unit", readonly=True)
     company_currency_id = fields.Many2one("res.currency", readonly=True)
+    qty_ordered = fields.Float("Ordered", digits="Product Unit", readonly=True)
     qty_billed = fields.Float("Billed", digits="Product Unit", readonly=True)
     qty_credited = fields.Float("Credited", digits="Product Unit", readonly=True)
     qty_reserved = fields.Float("In Open Claims", digits="Product Unit", readonly=True)
@@ -44,6 +49,7 @@ class DockClaimExposure(models.Model):
     )
     credit_balance = fields.Float("Creditable", digits="Product Unit", readonly=True)
     shortage_balance = fields.Float("Missing", digits="Product Unit", readonly=True)
+    surplus_balance = fields.Float("Billed Beyond Kept Goods", digits="Product Unit", readonly=True)
     may_be_short = fields.Boolean(
         readonly=True,
         help="Cheap test on stored columns. A line without it cannot be short, so its balances need no calculation.",
@@ -59,6 +65,7 @@ class DockClaimExposure(models.Model):
             "order_id",
             "product_id",
             "product_uom_id",
+            "product_qty",
             "qty_invoiced",
             "qty_received",
             "qty_received_method",
@@ -77,7 +84,7 @@ class DockClaimExposure(models.Model):
             "to_refund",
         ],
         "dock.claim": ["workflow_state"],
-        "dock.claim.line": ["claim_id", "purchase_line_id", "kind", "quantity", "qty_to_return"],
+        "dock.claim.line": ["claim_id", "purchase_line_id", "kind", "quantity", "qty_to_return", "qty_to_replace"],
         "dock.claim.loss": ["purchase_line_id", "quantity"],
         "dock.claim.allocation": ["purchase_line_id", "qty_to_credit"],
         "uom.uom": ["factor"],
@@ -121,18 +128,26 @@ class DockClaimExposure(models.Model):
                         OR pol.id IN (SELECT claimed_return.purchase_line_id
                                         FROM dock_claim_line claimed_return
                                        WHERE claimed_return.qty_to_return > 0)) AS may_be_short,
+                       pol.product_qty AS qty_ordered,
                        bill.billed AS qty_billed,
                        bill.credited AS qty_credited,
                        claim_credit.reserved AS qty_reserved,
                        COALESCE(pol.qty_received, 0) AS qty_received,
                        stock.returning + claim_return.reserved AS qty_returning,
-                       stock.incoming AS qty_incoming,
+                       stock.incoming + claim_return.to_replace AS qty_incoming,
                        loss.accepted AS qty_lost,
                        claim_return.drafted AS qty_drafted,
                        ROUND((bill.billed - bill.credited - claim_credit.reserved)::numeric, 6) AS credit_balance,
                        ROUND((bill.billed - bill.credited - claim_credit.reserved
                               - (COALESCE(pol.qty_received, 0) - stock.returning - claim_return.reserved)
-                              - stock.incoming - loss.accepted)::numeric, 6) AS shortage_balance,
+                              - stock.incoming - claim_return.to_replace - loss.accepted)::numeric, 6)
+                           AS shortage_balance,
+                       CASE WHEN COALESCE(pol.qty_received, 0) > pol.product_qty
+                            THEN ROUND((bill.billed - bill.credited - claim_credit.reserved
+                                        - LEAST(pol.product_qty,
+                                                pol.qty_received - stock.returning - claim_return.reserved)
+                                       )::numeric, 6)
+                            ELSE 0 END AS surplus_balance,
                        bill.billed_value
                   FROM purchase_order_line pol
                   JOIN purchase_order po ON po.id = pol.order_id
@@ -170,6 +185,7 @@ class DockClaimExposure(models.Model):
                   ) stock
                   CROSS JOIN LATERAL (
                     SELECT COALESCE(SUM(line.qty_to_return), 0) AS reserved,
+                           COALESCE(SUM(line.qty_to_replace), 0) AS to_replace,
                            COALESCE(SUM(line.quantity)
                                     FILTER (WHERE claim.workflow_state = 'draft' AND line.kind = 'shortage'), 0)
                                AS drafted

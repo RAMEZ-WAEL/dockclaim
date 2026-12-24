@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from odoo import Command, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
@@ -11,7 +11,7 @@ GROUP_APPROVER = "dock_claim.group_claim_approver"
 GROUP_ACCOUNTANT = "dock_claim.group_settlement_accountant"
 MONEY_GROUPS = f"{GROUP_APPROVER},{GROUP_ACCOUNTANT}"
 
-DRAFT_FIELDS = frozenset({"picking_id", "line_ids", "description"})
+DRAFT_FIELDS = frozenset({"picking_id", "line_ids", "description", "resolution"})
 OPEN_FIELDS = frozenset({"supplier_reference"})
 CREATE_FIELDS = DRAFT_FIELDS | OPEN_FIELDS
 
@@ -23,7 +23,8 @@ class DockClaim(models.Model):
     """A claim against a supplier for goods billed but received short, damaged or wrong.
 
     ``workflow_state`` stores the human decision. ``state`` is derived from that decision and from the native return
-    and credit note, so a claim is "settled" only for as long as the documents really say so.
+    and credit note, or from the return and the replacement receipt, so a claim is "settled" only for as long as the
+    documents really say so.
     """
 
     _name = "dock.claim"
@@ -67,6 +68,15 @@ class DockClaim(models.Model):
     description = fields.Text(string="What happened")
     supplier_reference = fields.Char(help="Claim or return authorization number issued by the supplier.", copy=False)
     line_ids = fields.One2many("dock.claim.line", "claim_id", string="Claimed Goods", copy=True)
+    resolution = fields.Selection(
+        [("refund", "Credit note"), ("replacement", "Replacement goods")],
+        string="Ask For",
+        default="refund",
+        required=True,
+        tracking=True,
+        help="Credit note: the supplier takes the units off the bill. Replacement: the bill stays as it is and the "
+        "supplier delivers the units again.",
+    )
 
     allocation_ids = fields.One2many(
         "dock.claim.allocation", "claim_id", string="Bill Allocations", groups=MONEY_GROUPS
@@ -136,6 +146,32 @@ class DockClaim(models.Model):
     credit_note_count = fields.Integer(compute="_compute_credit_note_count", groups=MONEY_GROUPS)
     return_picking_ids = fields.Many2many("stock.picking", compute="_compute_return_picking_ids", string="Returns")
     return_picking_count = fields.Integer(compute="_compute_return_picking_ids")
+    replacement_picking_ids = fields.Many2many(
+        "stock.picking", compute="_compute_replacement_picking_ids", string="Replacements"
+    )
+    replacement_picking_count = fields.Integer(compute="_compute_replacement_picking_ids")
+    credit_state = fields.Selection(
+        [
+            ("none", "No credit note"),
+            ("draft", "Draft, not booked yet"),
+            ("open", "Posted, not used yet"),
+            ("used", "Posted and used"),
+        ],
+        string="Supplier Credit",
+        compute="_compute_credit_state",
+        store=True,
+        groups=MONEY_GROUPS,
+        help="A posted credit note is only worth its money once it is reconciled: with the disputed bill, with another "
+        "bill of the supplier or with a refund.",
+    )
+    amount_open_credit = fields.Monetary(
+        string="Credit Not Used Yet",
+        compute="_compute_credit_state",
+        store=True,
+        currency_field="company_currency_id",
+        groups=MONEY_GROUPS,
+        help="Open balance of the posted credit notes, taxes included, in company currency.",
+    )
 
     amount_untaxed = fields.Monetary(
         string="Claimed (untaxed)", compute="_compute_amounts", store=True, groups=MONEY_GROUPS
@@ -155,7 +191,25 @@ class DockClaim(models.Model):
         store=True,
         currency_field="company_currency_id",
         groups=MONEY_GROUPS,
-        help="Untaxed value of the posted vendor credit notes, in company currency.",
+        help="Untaxed value in company currency of what the supplier made good: posted vendor credit notes, and "
+        "replacement goods at the billed price.",
+    )
+    amount_disputed = fields.Monetary(
+        string="Still Disputed",
+        compute="_compute_amount_recovered",
+        store=True,
+        currency_field="company_currency_id",
+        groups=MONEY_GROUPS,
+        help="Untaxed billed value in company currency of the units that are neither credited nor replaced yet. Zero "
+        "unless the claim is submitted or approved.",
+    )
+    days_to_settle = fields.Float(
+        string="Days to Settle",
+        compute="_compute_days_to_settle",
+        store=True,
+        aggregator="avg",
+        digits=(16, 1),
+        help="From submission to the last document of the settlement.",
     )
 
     _company_name_uniq = models.Constraint("UNIQUE(company_id, name)", "The claim reference must be unique.")
@@ -203,19 +257,25 @@ class DockClaim(models.Model):
         "workflow_state",
         "line_ids.qty_to_return",
         "line_ids.return_move_ids.state",
+        "line_ids.qty_to_replace",
+        "line_ids.replacement_move_ids.state",
         "line_ids.allocation_ids.qty_to_credit",
-        "line_ids.allocation_ids.is_credited",
+        "line_ids.allocation_ids.is_resolved",
     )
     def _compute_document_state(self):
         for claim in self:
             if claim.workflow_state != "approved":
                 claim.document_state = "none"
                 continue
-            allocations = claim.line_ids.allocation_ids
-            returns = claim.line_ids.return_move_ids.filtered(lambda move: move.state != "cancel")
-            if any(claim.line_ids.mapped("qty_to_return")) or any(allocations.mapped("qty_to_credit")):
+            lines, allocations = claim.line_ids, claim.line_ids.allocation_ids
+            transfers = (lines.return_move_ids | lines.replacement_move_ids).filtered(lambda m: m.state != "cancel")
+            if (
+                any(lines.mapped("qty_to_return"))
+                or any(lines.mapped("qty_to_replace"))
+                or any(allocations.mapped("qty_to_credit"))
+            ):
                 claim.document_state = "missing"
-            elif all(move.state == "done" for move in returns) and all(allocations.mapped("is_credited")):
+            elif all(move.state == "done" for move in transfers) and all(allocations.mapped("is_resolved")):
                 claim.document_state = "done"
             else:
                 claim.document_state = "pending"
@@ -247,10 +307,32 @@ class DockClaim(models.Model):
             claim.amount_untaxed = claim.amount_total = estimate
             claim.amount_company = estimate / (claim.purchase_id.currency_rate or 1.0)
 
-    @api.depends("line_ids.allocation_ids.amount_recovered")
+    @api.depends("submitted_on", "settled_on")
+    def _compute_days_to_settle(self):
+        for claim in self:
+            settled = claim.settled_on and claim.submitted_on
+            claim.days_to_settle = (claim.settled_on - claim.submitted_on) / timedelta(days=1) if settled else 0.0
+
+    @api.depends("line_ids.allocation_ids.amount_recovered", "line_ids.allocation_ids.amount_disputed_company")
     def _compute_amount_recovered(self):
         for claim in self:
-            claim.amount_recovered = sum(claim.line_ids.allocation_ids.mapped("amount_recovered"))
+            allocations = claim.line_ids.allocation_ids
+            claim.amount_recovered = sum(allocations.mapped("amount_recovered"))
+            claim.amount_disputed = sum(allocations.mapped("amount_disputed_company"))
+
+    @api.depends("credit_note_ids.state", "credit_note_ids.amount_residual_signed")
+    def _compute_credit_state(self):
+        for claim in self:
+            active = claim.credit_note_ids.filtered(lambda move: move.state != "cancel")
+            posted = active.filtered(lambda move: move.state == "posted")
+            claim.amount_open_credit = abs(sum(posted.mapped("amount_residual_signed")))
+            if not active:
+                claim.credit_state = "none"
+            elif active != posted:
+                claim.credit_state = "draft"
+            else:
+                is_used = claim.company_currency_id.is_zero(claim.amount_open_credit)
+                claim.credit_state = "used" if is_used else "open"
 
     @api.depends("credit_note_ids")
     def _compute_credit_note_count(self):
@@ -262,6 +344,12 @@ class DockClaim(models.Model):
         for claim in self:
             claim.return_picking_ids = claim.line_ids.return_move_ids.picking_id
             claim.return_picking_count = len(claim.return_picking_ids)
+
+    @api.depends("line_ids.replacement_move_ids.picking_id")
+    def _compute_replacement_picking_ids(self):
+        for claim in self:
+            claim.replacement_picking_ids = claim.line_ids.replacement_move_ids.picking_id
+            claim.replacement_picking_count = len(claim.replacement_picking_ids)
 
     # ------------------------------------------------------------------
     # Constraints and guarded CRUD
@@ -417,6 +505,33 @@ class DockClaim(models.Model):
         self._ensure_documents()
         return True
 
+    def action_change_resolution(self, reason):
+        """Ask for the other settlement: the supplier has no stock left, or prefers to send the goods again.
+
+        Whatever already arrived or was booked stays. Only open documents of the old settlement are cancelled, and
+        ``_ensure_documents`` creates what the new one needs for the rest.
+        """
+        self._begin_transition(GROUP_APPROVER, "submitted", "approved")
+        self._require_reason(reason)
+        labels = dict(self._fields["resolution"]._description_selection(self.env))
+        self.line_ids.purchase_line_id._dock_claim_lock()
+        for claim in self:
+            resolution = "refund" if claim.resolution == "replacement" else "replacement"
+            if claim.workflow_state == "approved":
+                claim._drop_open_settlement_documents()
+            claim._workflow_write({"resolution": resolution})
+            claim.message_post(
+                body=self.env._(
+                    "Settlement changed to %(resolution)s: %(reason)s",
+                    resolution=labels[resolution],
+                    reason=reason.strip(),
+                ),
+                subtype_xmlid="mail.mt_comment",
+            )
+        self._check_quantities()
+        self.filtered(lambda claim: claim.workflow_state == "approved")._ensure_documents()
+        return True
+
     def _require_reason(self, reason):
         if not (reason or "").strip():
             raise UserError(
@@ -485,97 +600,11 @@ class DockClaim(models.Model):
                 raise UserError(line._message_over_billed(balance))
             if line.kind == "shortage" and uom.compare(balance.shortage_balance, 0) < 0:
                 raise UserError(line._message_not_short(balance))
+            if line.requires_return and uom.compare(balance.surplus_balance, 0) < 0:
+                raise UserError(line._message_surplus(balance))
             if line.requires_return and uom.compare(returnable[line.move_id.id], 0) < 0:
                 raise UserError(line._message_not_returnable(returnable[line.move_id.id]))
-
-    # ------------------------------------------------------------------
-    # Native documents
-    # ------------------------------------------------------------------
-
-    def _ensure_documents(self):
-        """Bring the native documents to the approved quantities, creating only what is missing.
-
-        Runs at approval and at repair. Calling it again when nothing is missing creates nothing.
-        """
-        for claim in self:
-            claim = claim.with_company(claim.company_id)
-            claim._create_missing_return()
-            claim._create_missing_credit_notes()
-
-    def _create_missing_return(self):
-        self.ensure_one()
-        to_return = self.line_ids.filtered("qty_to_return")
-        # Usually one transfer. Several only if the goods were already moved to different places.
-        for location, lines in to_return.grouped(lambda line: line._last_move().location_dest_id).items():
-            # The next transfer of the receipt may already have reserved the units that go back.
-            for line in lines:
-                next_moves = line._last_move().move_dest_ids
-                next_moves.filtered(lambda move: move.state not in ("done", "cancel"))._do_unreserve()
-            wizard = self.env["stock.return.picking"].create({"picking_id": self.picking_id.id})
-            if location != self.picking_id.location_dest_id:
-                wizard.dock_claim_location_id = location
-            wizard.product_return_moves = [
-                Command.clear(),
-                *(
-                    Command.create(
-                        {
-                            "product_id": line.product_id.id,
-                            "move_id": line.move_id.id,
-                            "quantity": line._qty_to_return_in_move_uom(),
-                            "to_refund": True,
-                            "dock_claim_line_id": line.id,
-                        }
-                    )
-                    for line in lines
-                ),
-            ]
-            picking = self.env["stock.picking"].browse(wizard.action_create_returns()["res_id"])
-            picking.origin = f"{self.name} ({self.picking_id.name})"
-            self.message_post(body=self.env._("Return %s created.", picking._get_html_link()))
-
-    def _create_missing_credit_notes(self):
-        self.ensure_one()
-        allocations = self.line_ids.allocation_ids.filtered("qty_to_credit")
-        for bill, bill_allocations in allocations.grouped("bill_id").items():
-            credit_note = self.env["account.move"].create(self._prepare_credit_note_vals(bill, bill_allocations))
-            self.message_post(body=self.env._("Draft credit note created for bill %s.", bill._get_html_link()))
-            credit_note.message_post(body=self.env._("Generated by supplier claim %s.", self._get_html_link()))
-
-    def _prepare_credit_note_vals(self, bill, allocations):
-        """Credit note of one bill. ``reversed_entry_id`` makes Odoo reconcile it with the bill when it is posted."""
-        return {
-            "move_type": "in_refund",
-            "company_id": bill.company_id.id,
-            "journal_id": bill.journal_id.id,
-            "partner_id": bill.partner_id.id,
-            "currency_id": bill.currency_id.id,
-            "invoice_currency_rate": bill.invoice_currency_rate,
-            "fiscal_position_id": bill.fiscal_position_id.id,
-            "reversed_entry_id": bill.id,
-            "invoice_date": fields.Date.context_today(self),
-            "invoice_origin": self.purchase_id.name,
-            "ref": self.supplier_reference or self.name,
-            "dock_claim_id": self.id,
-            "invoice_line_ids": [
-                Command.create(allocation._prepare_credit_note_line_vals()) for allocation in allocations
-            ],
-        }
-
-    def _cancel_documents(self):
-        self.ensure_one()
-        returns = self.line_ids.return_move_ids.filtered(lambda move: move.state != "cancel")
-        credit_notes = self.credit_note_ids.filtered(lambda move: move.state != "cancel")
-        if "done" in returns.mapped("state") or "posted" in credit_notes.mapped("state"):
-            raise UserError(
-                self.env._(
-                    "Goods were already returned or the credit note is posted for %s. Reverse those documents first.",
-                    self.name,
-                )
-            )
-        returns.picking_id.action_cancel()
-        # sudo: purchase users may create vendor credit notes, but cancelling one makes Odoo look at payments, which
-        # they cannot read. Limited to the unposted credit notes this claim created.
-        credit_notes.sudo().button_cancel()
+        self.line_ids._check_lots()
 
     # ------------------------------------------------------------------
     # Scheduled action
@@ -615,6 +644,10 @@ class DockClaim(models.Model):
     def action_open_returns(self):
         self.ensure_one()
         return self._document_action(self.return_picking_ids, self.env._("Returns"))
+
+    def action_open_replacements(self):
+        self.ensure_one()
+        return self._document_action(self.replacement_picking_ids, self.env._("Replacements"))
 
     def action_open_credit_notes(self):
         self.ensure_one()
