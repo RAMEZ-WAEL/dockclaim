@@ -57,12 +57,15 @@ demo_compose() { docker compose -f compose.yaml "$@"; }
 # Every check gets a stack of its own, so several can run at the same time.
 test_compose() {
     local runner_image=$COMPOSE_PROJECT_NAME-tooling
-    RUNNER_IMAGE=$runner_image docker compose -p "$COMPOSE_PROJECT_NAME-${CHECK:-test}" -f compose.test.yaml "$@"
+    local files=(-f compose.test.yaml)
+    [ "${CHECK:-}" != bench ] || files+=(-f compose.bench.yaml)
+    RUNNER_IMAGE=$runner_image docker compose -p "$COMPOSE_PROJECT_NAME-${CHECK:-test}" "${files[@]}" "$@"
 }
 stop_test_stack() { test_compose down --volumes --remove-orphans >/dev/null 2>&1 || true; }
 
 build_image() {
     local target=$1 name=$2
+    [ -z "${SKIP_BUILD:-}" ] || return 0
     info "Building image $name"
     docker build --quiet --file docker/Dockerfile --target "$target" --tag "$name" . >/dev/null
 }
@@ -150,7 +153,7 @@ run_check() {
     shift
     ensure_local_config
     trap stop_test_stack EXIT
-    [ -n "${SKIP_BUILD:-}" ] || build_image tooling "$COMPOSE_PROJECT_NAME-tooling"
+    build_image tooling "$COMPOSE_PROJECT_NAME-tooling"
     test_compose --progress quiet run --rm -T -e WORKERS runner "$@"
 }
 
@@ -159,6 +162,36 @@ cmd_lint() { run_check lint scripts/ci/lint.sh; }
 cmd_lifecycle() { run_check lifecycle scripts/ci/lifecycle.sh; }
 cmd_mutants() { run_check mutants scripts/ci/mutants.sh; }
 cmd_bench() { run_check bench scripts/ci/bench.sh "$@"; }
+
+# Not a part of `verify`: a source package does not contain the release before it.
+cmd_upgrade() {
+    local archive=${1:-${ZIP:-.local/checkpoints/dockclaim-19.0.1.0.0.zip}}
+    [ -f "$archive" ] || fail "the ZIP of the previous release is missing: $archive. Name another one with ZIP=..."
+    ensure_local_config
+    info "Previous release: $(sha256sum "$archive")"
+    # .local is private to you, the container reads the artifacts.
+    install -m 644 "$archive" "$ARTIFACTS/previous-release.zip"
+    run_check upgrade scripts/ci/upgrade.sh /artifacts/previous-release.zip
+}
+
+cmd_a11y() { run_check a11y scripts/ci/a11y.sh; }
+
+# Repeat a browser test under several processor limits. Only this container is limited, the host is not loaded.
+cmd_flake() {
+    local runs=${RUNS:-10} limits=${CPUS:-"$(nproc) 2 1 0.5"} tag=${TOUR:-/dock_claim:TestUiPhone} container limit
+    CHECK=flake
+    ensure_local_config
+    trap stop_test_stack EXIT
+    build_image tooling "$COMPOSE_PROJECT_NAME-tooling"
+    container=$(test_compose --progress quiet run --detach --rm -T runner -c "sleep infinity")
+    docker exec "$container" bash scripts/ci/repeat_tour.sh prepare
+    for limit in $limits; do
+        docker update --cpus "$limit" "$container" >/dev/null
+        docker exec "$container" bash scripts/ci/repeat_tour.sh run "$limit" "$runs" "$tag"
+    done
+    docker update --cpus "$(nproc)" "$container" >/dev/null
+    docker exec "$container" bash scripts/ci/repeat_tour.sh report
+}
 
 cmd_screenshots() {
     run_check screenshots scripts/ci/screenshots.sh
@@ -170,7 +203,7 @@ cmd_screenshots() {
 
 # Everything that is published. A file outside this list never ends up in the package.
 PUBLIC_FILES=(README.md LICENSE Makefile pyproject.toml .pylintrc .gitignore .dockerignore .github
-    compose.yaml compose.test.yaml addons demo docker docs scripts)
+    compose.yaml compose.test.yaml compose.bench.yaml addons demo docker docs scripts)
 
 cmd_package() {
     git rev-parse --verify --quiet HEAD >/dev/null || fail "the package is built from Git, and this is no repository"
@@ -233,14 +266,14 @@ cmd_clean() {
         [ "$answer" = "$COMPOSE_PROJECT_NAME" ] || fail "not confirmed, nothing was deleted"
     fi
     demo_compose down --volumes --remove-orphans
-    for CHECK in lint test lifecycle mutants bench screenshots; do stop_test_stack; done
+    for CHECK in lint test lifecycle mutants bench flake a11y upgrade screenshots; do stop_test_stack; done
     docker image rm "$COMPOSE_PROJECT_NAME-app" "$COMPOSE_PROJECT_NAME-tooling" >/dev/null 2>&1 || true
     rm -f "$LOCAL_DIR/demo_password"
     info "Removed $COMPOSE_PROJECT_NAME"
 }
 
 command=${1:-}
-[ -n "$command" ] || fail "usage: scripts/dockclaim <doctor|demo|credentials|test|lint|lifecycle|mutants|bench|verify|screenshots|package|logs|stop|clean>"
+[ -n "$command" ] || fail "usage: scripts/dockclaim <doctor|demo|credentials|test|lint|lifecycle|mutants|bench|flake|a11y|upgrade|verify|screenshots|package|logs|stop|clean>"
 shift
 declare -F "cmd_$command" >/dev/null || fail "unknown command: $command"
 "cmd_$command" "$@"

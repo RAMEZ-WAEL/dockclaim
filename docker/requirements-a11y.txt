@@ -1,0 +1,2 @@
+# axe-core 4.14.1 in a wheel, so that the check needs no download at run time.
+axe-playwright-python==0.1.10 --hash=sha256:be9f860ad03b6568399f42123e798549f28ae771f1d64b0cab274c7f124d31f4

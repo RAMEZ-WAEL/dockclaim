@@ -20,4 +20,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY docker/requirements-lint.txt /tmp/requirements-lint.txt
 RUN pip3 install --root-user-action=ignore -r /tmp/requirements-lint.txt
+COPY docker/requirements-a11y.txt /tmp/requirements-a11y.txt
+RUN pip3 install --root-user-action=ignore --require-hashes --no-deps -r /tmp/requirements-a11y.txt
 USER odoo

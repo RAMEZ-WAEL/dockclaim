@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Measures the balance query on a synthetic volume and prints the plan of the lookup the workflow guard does.
+# Measures the addon on growing synthetic volumes. Arguments: the numbers of order lines, smallest first.
 set -euo pipefail
 # shellcheck source=scripts/ci/common.sh
 . "$(dirname "$0")/common.sh"
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-DB=dockclaim_bench
-export DEMO_PASSWORD=bench BENCH_LINES=${1:-100000}
+export BENCH_LINES=${*:-10000 100000 500000}
 
-fresh_database "$DB"
-run_odoo -d "$DB" -i dock_claim --without-demo=True --stop-after-init --log-level=error
-odoo_shell -d "$DB" < "$ROOT/demo/seed.py"
-odoo_shell -d "$DB" < "$ROOT/scripts/ci/bench.py" | tee /artifacts/bench.txt
+# The server stays up during the measurements: wkhtmltopdf fetches the stylesheet of the claim notice from it.
+start_seeded_server dockclaim_bench
+psql -qd dockclaim_bench -c 'CREATE EXTENSION pg_stat_statements'
+odoo_shell -d dockclaim_bench < "$ROOT/scripts/ci/bench.py"
+python3 "$ROOT/scripts/ci/bench_charts.py"

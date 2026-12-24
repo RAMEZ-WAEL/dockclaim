@@ -20,3 +20,16 @@ fresh_database() {
     dropdb --if-exists "$1"
     createdb "$1"
 }
+
+# Install, seed and serve a database for a check that needs a browser. Sets ROOT, BASE_URL and DEMO_PASSWORD.
+start_seeded_server() {
+    ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+    export DEMO_PASSWORD=browser-check BASE_URL=http://localhost:8069
+    fresh_database "$1"
+    run_odoo -d "$1" -i dock_claim --without-demo=True --stop-after-init --log-level=error
+    odoo_shell -d "$1" < "$ROOT/demo/seed.py"
+    run_odoo -d "$1" --max-cron-threads=0 --log-level=warn &
+    # shellcheck disable=SC2064 # the process id is known now
+    trap "kill $!" EXIT
+    curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors "$BASE_URL/web/health" >/dev/null
+}
