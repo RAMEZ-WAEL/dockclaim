@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="sequence_dock_claim" model="ir.sequence">
+        <field name="name">Supplier Claim</field>
+        <field name="code">dock.claim</field>
+        <field name="prefix">DCL/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

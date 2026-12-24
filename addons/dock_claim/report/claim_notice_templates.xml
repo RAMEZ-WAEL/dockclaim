@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_claim_notice_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang)"/>
+            <t t-set="address">
+                <div t-field="o.partner_id"
+                     t-options="{'widget': 'contact', 'fields': ['address', 'name', 'phone'], 'no_marker': True}"/>
+            </t>
+            <t t-set="layout_document_title">Claim Notice <span t-field="o.name"/></t>
+            <div class="page">
+                <div class="row mb-4" id="informations">
+                    <div class="col-3">
+                        <strong>Our order</strong>
+                        <div t-field="o.purchase_id.name"/>
+                    </div>
+                    <div class="col-3">
+                        <strong>Receipt</strong>
+                        <div t-field="o.picking_id.name"/>
+                    </div>
+                    <div class="col-3">
+                        <strong>Received on</strong>
+                        <div t-field="o.receipt_date" t-options="{'widget': 'date'}"/>
+                    </div>
+                    <div class="col-3">
+                        <strong>Claim raised on</strong>
+                        <div t-field="o.submitted_on" t-options="{'widget': 'date'}"/>
+                    </div>
+                </div>
+
+                <p>
+                    The delivery above does not match the goods you billed. We ask you to confirm this claim and to
+                    issue a credit note quoting reference <strong t-field="o.name"/>.
+                    <t t-if="o.supplier_reference">
+                        Your reference: <strong t-field="o.supplier_reference"/>.
+                    </t>
+                </p>
+                <p t-if="o.description" t-field="o.description"/>
+
+                <table class="table table-sm o_main_table table-borderless mt-3">
+                    <thead style="display: table-header-group">
+                        <tr>
+                            <th>Product</th>
+                            <th>Problem</th>
+                            <th>Your bill</th>
+                            <th class="text-end">Quantity</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="o.line_ids" t-as="line">
+                            <tr t-foreach="line.allocation_ids" t-as="allocation" style="page-break-inside: avoid">
+                                <td>
+                                    <span t-field="line.product_id"/>
+                                    <div t-if="line.note" class="text-muted small" t-field="line.note"/>
+                                </td>
+                                <td><span t-field="line.kind"/></td>
+                                <td><span t-out="allocation.bill_id.ref or allocation.bill_id.name"/></td>
+                                <td class="text-end text-nowrap">
+                                    <span t-field="allocation.quantity"/> <span t-field="allocation.uom_id"/>
+                                </td>
+                                <td class="text-end"><span t-field="allocation.amount_untaxed"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+
+                <div class="row justify-content-end" style="page-break-inside: avoid">
+                    <div class="col-5">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td>Untaxed amount</td>
+                                <td class="text-end"><span t-field="o.amount_untaxed"/></td>
+                            </tr>
+                            <tr>
+                                <td>Taxes</td>
+                                <td class="text-end">
+                                    <span t-out="o.amount_total - o.amount_untaxed"
+                                          t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                </td>
+                            </tr>
+                            <tr class="border-top o_total">
+                                <td><strong>Credit requested</strong></td>
+                                <td class="text-end"><strong t-field="o.amount_total"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div t-if="o.return_picking_ids" style="page-break-inside: avoid">
+                    <strong>Goods sent back to you</strong>
+                    <p>
+                        Damaged and wrong items leave our warehouse with transfer
+                        <span t-out="', '.join(o.return_picking_ids.mapped('name'))"/>.
+                    </p>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_claim_notice">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="dock_claim.report_claim_notice_document" t-lang="o.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>

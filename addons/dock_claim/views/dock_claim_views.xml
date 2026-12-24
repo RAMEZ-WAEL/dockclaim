@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="dock_claim_view_form" model="ir.ui.view">
+        <field name="name">dock.claim.form</field>
+        <field name="model">dock.claim</field>
+        <field name="arch" type="xml">
+            <form string="Supplier Claim">
+                <field name="workflow_state" invisible="1"/>
+                <field name="is_late" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="company_currency_id" invisible="1"/>
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="oe_highlight"
+                            groups="dock_claim.group_dock_clerk" invisible="workflow_state != 'draft'" data-hotkey="q"/>
+                    <button name="action_approve" type="object" string="Approve" class="oe_highlight"
+                            groups="dock_claim.group_claim_approver"
+                            invisible="workflow_state != 'submitted' or is_late" data-hotkey="q"/>
+                    <button name="%(dock_claim.action_dock_claim_decision)d" type="action" string="Approve as Exception"
+                            class="oe_highlight" groups="dock_claim.group_claim_approver"
+                            context="{'default_claim_id': id, 'default_decision': 'approve'}"
+                            invisible="workflow_state != 'submitted' or not is_late"/>
+                    <button name="action_repair_documents" type="object" string="Repair Documents" class="oe_highlight"
+                            groups="dock_claim.group_claim_approver" invisible="document_state != 'missing'"/>
+                    <button name="%(dock_claim.action_dock_claim_decision)d" type="action" string="Request Changes"
+                            groups="dock_claim.group_claim_approver"
+                            context="{'default_claim_id': id, 'default_decision': 'request_changes'}"
+                            invisible="workflow_state != 'submitted'"/>
+                    <button name="%(dock_claim.action_dock_claim_decision)d" type="action" string="Reject"
+                            groups="dock_claim.group_claim_approver"
+                            context="{'default_claim_id': id, 'default_decision': 'reject'}"
+                            invisible="workflow_state != 'submitted'"/>
+                    <button name="action_send_notice" type="object" string="Send Notice"
+                            groups="dock_claim.group_claim_approver" invisible="workflow_state != 'approved'"/>
+                    <button name="%(dock_claim.action_report_claim_notice)d" type="action" string="Print Notice"
+                            groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant"
+                            invisible="workflow_state != 'approved'"/>
+                    <button name="%(dock_claim.action_dock_claim_decision)d" type="action" string="Cancel Claim"
+                            groups="dock_claim.group_dock_clerk"
+                            context="{'default_claim_id': id, 'default_decision': 'cancel'}"
+                            invisible="not id or state not in ('draft', 'submitted', 'approved')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,settled"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="not is_late or workflow_state not in ('draft', 'submitted')">
+                    The supplier deadline (<field name="deadline_date" class="oe_inline" readonly="1"/>) has passed.
+                    An approver can only accept this claim as an exception, with a reason.
+                </div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="document_state != 'missing'">
+                    A return or credit note of this claim was cancelled, deleted or completed short. Part of the claim
+                    is no longer covered by a document.
+                </div>
+                <div class="alert alert-info mb-0" role="alert"
+                     invisible="not decision_reason or workflow_state != 'draft'">
+                    <strong>Changes requested by <field name="decided_by_id" class="oe_inline" readonly="1"/>:</strong>
+                    <field name="decision_reason" class="oe_inline" readonly="1"/>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_returns" type="object" class="oe_stat_button" icon="fa-truck"
+                                invisible="return_picking_count == 0">
+                            <field name="return_picking_count" widget="statinfo" string="Returns"/>
+                        </button>
+                        <button name="action_open_credit_notes" type="object" class="oe_stat_button"
+                                icon="fa-pencil-square-o" invisible="credit_note_count == 0"
+                                groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant">
+                            <field name="credit_note_count" widget="statinfo" string="Credit Notes"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="picking_id" readonly="workflow_state != 'draft' or id"
+                                   options="{'no_create': True}"/>
+                            <field name="purchase_id"/>
+                            <field name="partner_id"/>
+                            <field name="supplier_reference"
+                                   readonly="workflow_state not in ('draft', 'submitted', 'approved')"/>
+                        </group>
+                        <group>
+                            <field name="receipt_date"/>
+                            <field name="deadline_date" widget="remaining_days"
+                                   invisible="workflow_state not in ('draft', 'submitted')"/>
+                            <field name="deadline_date" invisible="workflow_state in ('draft', 'submitted')"/>
+                            <field name="requester_id" widget="many2one_avatar_user"/>
+                            <field name="document_state" widget="badge" invisible="document_state == 'none'"
+                                   decoration-danger="document_state == 'missing'"
+                                   decoration-info="document_state == 'pending'"
+                                   decoration-success="document_state == 'done'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Claimed Goods" name="lines">
+                            <field name="line_ids" readonly="workflow_state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="company_id" column_invisible="True"/>
+                                    <field name="purchase_id" column_invisible="True"/>
+                                    <field name="requires_return" column_invisible="True"/>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="purchase_line_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="kind"/>
+                                    <field name="quantity"/>
+                                    <field name="claimable_qty" column_invisible="parent.workflow_state != 'draft'"
+                                           decoration-danger="quantity &gt; claimable_qty"/>
+                                    <field name="uom_id" groups="uom.group_uom"/>
+                                    <field name="note" placeholder="e.g. 3 cartons crushed on pallet 2"/>
+                                </list>
+                            </field>
+                            <field name="description" nolabel="1"
+                                   placeholder="Describe what the team found when unloading. Attach photos in the chatter."
+                                   readonly="workflow_state != 'draft'"/>
+                            <group class="oe_subtotal_footer"
+                                   groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant">
+                                <field name="amount_untaxed"/>
+                                <field name="amount_total" class="oe_subtotal_footer_separator"/>
+                                <field name="amount_recovered" invisible="workflow_state != 'approved'"/>
+                            </group>
+                        </page>
+                        <page string="Bills" name="allocations" invisible="workflow_state not in ('submitted', 'approved')"
+                              groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant">
+                            <field name="allocation_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="bill_id"/>
+                                    <field name="purchase_line_id"/>
+                                    <field name="quantity"/>
+                                    <field name="amount_untaxed"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="is_credited" string="Credited"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Decision" name="decision" invisible="not decided_on">
+                            <group>
+                                <field name="submitted_on"/>
+                                <field name="decided_by_id"/>
+                                <field name="decided_on"/>
+                                <field name="decision_reason"/>
+                                <field name="settled_on" invisible="not settled_on"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="dock_claim_view_list" model="ir.ui.view">
+        <field name="name">dock.claim.list</field>
+        <field name="model">dock.claim</field>
+        <field name="arch" type="xml">
+            <list string="Supplier Claims" sample="1" decoration-muted="state in ('rejected', 'cancelled')">
+                <field name="name" decoration-bf="1"/>
+                <field name="partner_id"/>
+                <field name="purchase_id"/>
+                <field name="picking_id" optional="hide"/>
+                <field name="requester_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="deadline_date" widget="remaining_days"
+                       invisible="state not in ('draft', 'submitted')"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="company_currency_id" column_invisible="True"/>
+                <field name="amount_company" sum="Claimed" optional="show"/>
+                <field name="amount_recovered" sum="Recovered" optional="show"/>
+                <field name="document_state" optional="hide"/>
+                <field name="activity_ids" widget="list_activity" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'submitted'"
+                       decoration-warning="state == 'approved'" decoration-success="state == 'settled'"
+                       decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dock_claim_view_kanban" model="ir.ui.view">
+        <field name="name">dock.claim.kanban</field>
+        <field name="model">dock.claim</field>
+        <field name="arch" type="xml">
+            <!-- Cards are not draggable: a state changes through an action that checks it, not by moving a card. -->
+            <kanban default_group_by="state" records_draggable="false" group_create="false" group_edit="false"
+                    group_delete="false" quick_create="false" sample="1">
+                <field name="company_currency_id"/>
+                <field name="document_state"/>
+                <progressbar field="activity_state"
+                             colors='{"planned": "success", "today": "warning", "overdue": "danger"}'/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bolder"/>
+                            <field name="amount_company" widget="monetary"/>
+                        </div>
+                        <field name="partner_id" class="text-truncate"/>
+                        <field name="purchase_id" class="text-muted"/>
+                        <span t-if="record.document_state.raw_value == 'missing'" class="badge text-bg-danger">
+                            Needs repair
+                        </span>
+                        <footer>
+                            <div t-if="['draft', 'submitted'].includes(record.state.raw_value)">
+                                <field name="deadline_date" widget="remaining_days"/>
+                            </div>
+                            <div class="d-flex ms-auto">
+                                <field name="activity_ids" widget="kanban_activity"/>
+                                <field name="requester_id" widget="many2one_avatar_user" class="ms-2"/>
+                            </div>
+                            <field name="state" invisible="1"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="dock_claim_view_search" model="ir.ui.view">
+        <field name="name">dock.claim.search</field>
+        <field name="model">dock.claim</field>
+        <field name="arch" type="xml">
+            <search string="Search Supplier Claims">
+                <field name="name" string="Claim"
+                       filter_domain="['|', ('name', 'ilike', self), ('supplier_reference', 'ilike', self)]"/>
+                <field name="partner_id" operator="child_of"/>
+                <field name="purchase_id"/>
+                <field name="picking_id"/>
+                <field name="line_ids" string="Product" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <filter name="mine" string="My Claims" domain="[('requester_id', '=', uid)]"/>
+                <separator/>
+                <filter name="to_approve" string="To Approve" domain="[('state', '=', 'submitted')]"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('draft', 'submitted', 'approved'))]"/>
+                <filter name="settled" string="Settled" domain="[('state', '=', 'settled')]"/>
+                <separator/>
+                <filter name="past_deadline" string="Past Deadline" domain="[('is_late', '=', True)]"/>
+                <filter name="needs_repair" string="Needs Repair" domain="[('document_state', '=', 'missing')]"/>
+                <separator/>
+                <filter name="received" string="Received On" date="receipt_date" invisible="1"/>
+                <filter name="created" string="Created On" date="create_date"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_requester" string="Raised By" context="{'group_by': 'requester_id'}"/>
+                    <filter name="group_deadline" string="Deadline" context="{'group_by': 'deadline_date:week'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="dock_claim_view_pivot" model="ir.ui.view">
+        <field name="name">dock.claim.pivot</field>
+        <field name="model">dock.claim</field>
+        <field name="arch" type="xml">
+            <pivot string="Claims Analysis" sample="1">
+                <field name="partner_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount_company" type="measure"/>
+                <field name="amount_recovered" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="dock_claim_view_activity" model="ir.ui.view">
+        <field name="name">dock.claim.activity</field>
+        <field name="model">dock.claim</field>
+        <field name="arch" type="xml">
+            <activity string="Supplier Claims">
+                <templates>
+                    <div t-name="activity-box">
+                        <field name="name" class="fw-bold"/>
+                        <field name="partner_id" class="d-block text-muted"/>
+                    </div>
+                </templates>
+            </activity>
+        </field>
+    </record>
+
+    <record id="action_dock_claim" model="ir.actions.act_window">
+        <field name="name">Supplier Claims</field>
+        <field name="res_model">dock.claim</field>
+        <field name="path">supplier-claims</field>
+        <field name="view_mode">kanban,list,form,pivot,activity</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No supplier claim yet</p>
+            <p>Open a validated receipt and choose <b>Raise Claim</b> when goods are missing or damaged.
+               The Unclaimed Shortages list finds orders that were billed for more than arrived.</p>
+        </field>
+    </record>
+
+    <record id="action_dock_claim_analysis" model="ir.actions.act_window">
+        <field name="name">Claims Analysis</field>
+        <field name="res_model">dock.claim</field>
+        <field name="view_mode">pivot,list,form</field>
+        <field name="domain">[('state', 'not in', ('draft', 'cancelled'))]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No submitted claims to analyse yet</p>
+        </field>
+    </record>
+</odoo>

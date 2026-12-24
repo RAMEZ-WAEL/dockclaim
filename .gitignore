@@ -1,0 +1,15 @@
+# Local secrets, generated state and evidence logs
+.env
+.local/
+.artifacts/
+dist/
+# Private notes: never part of the public package
+private/
+PROGRESS.md
+# Python / editors
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.venv/
+.idea/
+.vscode/

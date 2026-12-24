@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_activity_type_review" model="mail.activity.type">
+        <field name="name">Review supplier claim</field>
+        <field name="summary">Approve, reject or ask for changes</field>
+        <field name="res_model">dock.claim</field>
+        <field name="icon">fa-gavel</field>
+        <field name="delay_count">1</field>
+    </record>
+    <record id="mail_activity_type_deadline" model="mail.activity.type">
+        <field name="name">Supplier claim deadline</field>
+        <field name="summary">The supplier stops accepting this claim after the deadline</field>
+        <field name="res_model">dock.claim</field>
+        <field name="icon">fa-hourglass-end</field>
+        <field name="decoration_type">warning</field>
+    </record>
+</odoo>

@@ -1,0 +1,5 @@
+websocket-client==1.8.0
+playwright==1.49.1
+ruff==0.8.6
+pylint==3.3.3
+pylint-odoo==9.3.3

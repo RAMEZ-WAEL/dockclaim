@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Global rules: company isolation, combined with AND. -->
+    <record id="rule_dock_claim_company" model="ir.rule">
+        <field name="name">Supplier claim: company</field>
+        <field name="model_id" ref="model_dock_claim"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_dock_claim_line_company" model="ir.rule">
+        <field name="name">Supplier claim line: company</field>
+        <field name="model_id" ref="model_dock_claim_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_dock_claim_allocation_company" model="ir.rule">
+        <field name="name">Supplier claim allocation: company</field>
+        <field name="model_id" ref="model_dock_claim_allocation"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_dock_claim_exposure_company" model="ir.rule">
+        <field name="name">Supplier exposure: company</field>
+        <field name="model_id" ref="model_dock_claim_exposure"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <!-- Group rules, combined with OR. A clerk reads the claims of the team but changes only their own. -->
+    <record id="rule_dock_claim_clerk_own" model="ir.rule">
+        <field name="name">Supplier claim: clerk changes own claims</field>
+        <field name="model_id" ref="model_dock_claim"/>
+        <field name="domain_force">[('requester_id', '=', user.id)]</field>
+        <field name="groups" eval="[Command.link(ref('group_dock_clerk'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
+    <record id="rule_dock_claim_approver_all" model="ir.rule">
+        <field name="name">Supplier claim: approver acts on all claims</field>
+        <field name="model_id" ref="model_dock_claim"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('group_claim_approver'))]"/>
+    </record>
+    <!-- Lines belong to whoever raised the claim. An approver asks for changes instead of editing them. -->
+    <record id="rule_dock_claim_line_own" model="ir.rule">
+        <field name="name">Supplier claim line: requester changes own lines</field>
+        <field name="model_id" ref="model_dock_claim_line"/>
+        <field name="domain_force">[('claim_id.requester_id', '=', user.id)]</field>
+        <field name="groups" eval="[Command.link(ref('group_dock_clerk'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
+    <record id="rule_dock_claim_decision_own" model="ir.rule">
+        <field name="name">Supplier claim decision: own wizard</field>
+        <field name="model_id" ref="model_dock_claim_decision"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
+</odoo>

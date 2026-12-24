@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stock_picking_view_form" model="ir.ui.view">
+        <field name="name">stock.picking.form.dock.claim</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='%(stock.act_stock_return_picking)d']" position="before">
+                <button name="action_create_dock_claim" type="object" string="Raise Claim"
+                        groups="dock_claim.group_dock_clerk"
+                        invisible="state != 'done' or picking_type_code != 'incoming' or not purchase_id"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="purchase_id" invisible="1"/>
+                <button name="action_open_dock_claims" type="object" class="oe_stat_button" icon="fa-gavel"
+                        invisible="dock_claim_count == 0" groups="dock_claim.group_dock_claim_reader">
+                    <field name="dock_claim_count" widget="statinfo" string="Claims"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

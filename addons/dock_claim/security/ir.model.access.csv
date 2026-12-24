@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_dock_claim_clerk,dock.claim clerk,model_dock_claim,group_dock_clerk,1,1,1,1
+access_dock_claim_accountant,dock.claim accountant,model_dock_claim,group_settlement_accountant,1,0,0,0
+access_dock_claim_line_clerk,dock.claim.line clerk,model_dock_claim_line,group_dock_clerk,1,1,1,1
+access_dock_claim_line_accountant,dock.claim.line accountant,model_dock_claim_line,group_settlement_accountant,1,0,0,0
+access_dock_claim_allocation_approver,dock.claim.allocation approver,model_dock_claim_allocation,group_claim_approver,1,0,0,0
+access_dock_claim_allocation_accountant,dock.claim.allocation accountant,model_dock_claim_allocation,group_settlement_accountant,1,0,0,0
+access_dock_claim_exposure_reader,dock.claim.exposure reader,model_dock_claim_exposure,group_dock_claim_reader,1,0,0,0
+access_dock_claim_decision_clerk,dock.claim.decision clerk,model_dock_claim_decision,group_dock_clerk,1,1,1,1

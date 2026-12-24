@@ -1,0 +1,39 @@
+.o_dock_claim_overview {
+    .o_dock_claim_cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: map-get($spacers, 3);
+    }
+
+    .o_dock_claim_card {
+        border-left: 4px solid $o-brand-primary;
+
+        &:hover,
+        &:focus-visible {
+            box-shadow: $box-shadow;
+        }
+
+        &.o_dock_claim_card_alert {
+            border-left-color: $danger;
+        }
+    }
+
+    .o_dock_claim_figure {
+        font-size: 2rem;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .o_dock_claim_bar {
+        height: 8px;
+        min-width: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+        background-color: rgba($warning, 0.45);
+
+        > div {
+            height: 100%;
+            background-color: $success;
+        }
+    }
+}

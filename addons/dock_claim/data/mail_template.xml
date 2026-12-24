@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_claim_notice" model="mail.template">
+        <field name="name">Supplier claim: notice</field>
+        <field name="model_id" ref="model_dock_claim"/>
+        <field name="subject">Claim {{ object.name }} for order {{ object.purchase_id.name }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="report_template_ids" eval="[Command.link(ref('dock_claim.action_report_claim_notice'))]"/>
+        <field name="body_html" type="html">
+<div>
+    <p>Dear <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>
+        We found discrepancies on receipt <t t-out="object.picking_id.name or ''"/> of our order
+        <t t-out="object.purchase_id.name or ''"/>. The attached notice lists the goods concerned.
+    </p>
+    <p>Please confirm the claim and send your credit note with reference <strong t-out="object.name or ''"/>.</p>
+    <p>Kind regards,<br/><t t-out="object.company_id.name or ''"/></p>
+</div>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,37 @@
+{
+    "name": "DockClaim: Supplier Claim Recovery",
+    "version": "19.0.1.0.0",
+    "category": "Supply Chain/Purchase",
+    "summary": "Recover money billed for goods that arrived short, damaged or wrong",
+    "author": "Ramez Wael",
+    "license": "Other proprietary",
+    "depends": ["purchase_stock"],
+    "data": [
+        "security/dock_claim_groups.xml",
+        "security/ir.model.access.csv",
+        "security/dock_claim_rules.xml",
+        "data/ir_sequence.xml",
+        "data/mail_activity_type.xml",
+        "data/ir_cron.xml",
+        "report/claim_notice_templates.xml",
+        "report/claim_notice_report.xml",
+        "data/mail_template.xml",
+        "wizard/dock_claim_decision_views.xml",
+        "views/dock_claim_views.xml",
+        "views/dock_claim_exposure_views.xml",
+        "views/stock_picking_views.xml",
+        "views/account_move_views.xml",
+        "views/res_partner_views.xml",
+        "views/res_config_settings_views.xml",
+        "views/dock_claim_menus.xml",
+    ],
+    "assets": {
+        "web.assets_backend": [
+            "dock_claim/static/src/**/*",
+        ],
+        "web.assets_tests": [
+            "dock_claim/static/tests/tours/**/*",
+        ],
+    },
+    "application": True,
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_dock_claim_overview" model="ir.actions.client">
+        <field name="name">Overview</field>
+        <field name="tag">dock_claim.overview</field>
+        <field name="path">dockclaim</field>
+    </record>
+
+    <menuitem id="menu_dock_claim_root" name="DockClaim" web_icon="dock_claim,static/description/icon.png"
+              groups="group_dock_claim_reader" sequence="136"/>
+    <menuitem id="menu_dock_claim_overview" name="Overview" parent="menu_dock_claim_root"
+              action="action_dock_claim_overview" sequence="10"/>
+    <menuitem id="menu_dock_claim_claims" name="Claims" parent="menu_dock_claim_root" action="action_dock_claim"
+              sequence="20"/>
+    <menuitem id="menu_dock_claim_exposure" name="Unclaimed Shortages" parent="menu_dock_claim_root"
+              action="action_dock_claim_exposure" sequence="30"/>
+    <menuitem id="menu_dock_claim_analysis" name="Analysis" parent="menu_dock_claim_root"
+              action="action_dock_claim_analysis" sequence="40"
+              groups="group_claim_approver,group_settlement_accountant"/>
+</odoo>

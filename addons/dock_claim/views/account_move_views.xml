@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account_move_view_form" model="ir.ui.view">
+        <field name="name">account.move.form.dock.claim</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_dock_claims" type="object" class="oe_stat_button" icon="fa-gavel"
+                        invisible="not dock_claim_id and not dock_claim_disputed_amount"
+                        groups="dock_claim.group_claim_approver,dock_claim.group_settlement_accountant">
+                    <div class="o_stat_info"><span class="o_stat_text">Supplier Claim</span></div>
+                </button>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <field name="dock_claim_id" invisible="1" groups="dock_claim.group_dock_claim_reader"/>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="not dock_claim_disputed_amount or state != 'posted'">
+                    <strong><field name="dock_claim_disputed_amount" class="oe_inline" readonly="1"/></strong>
+                    of this bill is under an open supplier claim. Pay only the undisputed part.
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dock_claim.Overview">
+        <Layout className="'o_dock_claim_overview o_view_controller h-100 overflow-auto'" display="display">
+            <t t-set-slot="layout-actions">
+                <button class="btn btn-secondary" t-on-click="load">
+                    <i class="fa fa-refresh me-1" aria-hidden="true"/>Refresh
+                </button>
+            </t>
+            <div class="container-fluid py-3">
+                <div class="o_dock_claim_cards mb-4">
+                    <button t-foreach="state.data.cards" t-as="card" t-key="card.key" type="button"
+                            class="o_dock_claim_card card text-start p-3" t-att-data-card="card.key"
+                            t-att-class="{ 'o_dock_claim_card_alert': card.count and ['exposure', 'deadline', 'missing'].includes(card.key) }"
+                            t-on-click="() => this.openCard(card)">
+                        <span class="text-muted" t-out="card.label"/>
+                        <span class="o_dock_claim_figure" t-out="card.count"/>
+                        <span t-if="card.amount !== undefined" class="fw-bold" t-out="formatAmount(card.amount)"/>
+                        <small t-if="card.rate" class="text-muted" t-out="formatRate(card.rate)"/>
+                    </button>
+                </div>
+                <div class="row g-3">
+                    <section class="col-12 col-xl-6">
+                        <div class="card h-100">
+                            <h2 class="card-header h5">Next claim deadlines</h2>
+                            <div class="list-group list-group-flush">
+                                <button t-foreach="state.data.deadlines" t-as="claim" t-key="claim.id" type="button"
+                                        class="list-group-item list-group-item-action d-flex align-items-center gap-2"
+                                        t-on-click="() => this.openClaim(claim)">
+                                    <strong t-out="claim.name"/>
+                                    <span class="text-truncate" t-out="claim.supplier"/>
+                                    <span class="badge ms-auto" t-att-class="deadlineClass(claim)"
+                                          t-out="deadlineLabel(claim)"/>
+                                </button>
+                                <p t-if="!state.data.deadlines.length" class="text-muted p-3 mb-0">
+                                    No claim is waiting for a decision.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                    <section t-if="state.data.suppliers.length" class="col-12 col-xl-6">
+                        <div class="card h-100">
+                            <h2 class="card-header h5">Claimed and recovered by supplier</h2>
+                            <div class="list-group list-group-flush">
+                                <button t-foreach="state.data.suppliers" t-as="supplier" t-key="supplier.id"
+                                        type="button" class="list-group-item list-group-item-action"
+                                        t-on-click="() => this.openSupplier(supplier)">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <strong class="text-truncate" t-out="supplier.name"/>
+                                        <span class="text-nowrap">
+                                            <t t-out="formatAmount(supplier.recovered)"/>
+                                            <span class="text-muted"> of <t t-out="formatAmount(supplier.claimed)"/></span>
+                                        </span>
+                                    </div>
+                                    <div class="o_dock_claim_bar mt-1" role="img"
+                                         t-att-aria-label="supplier.name + ': ' + formatAmount(supplier.recovered) + ' / ' + formatAmount(supplier.claimed)"
+                                         t-attf-style="width: {{ 100 * supplier.claimed / largestClaimedAmount }}%">
+                                        <div t-attf-style="width: {{ supplier.claimed ? Math.min(100, 100 * supplier.recovered / supplier.claimed) : 0 }}%"/>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </Layout>
+    </t>
+</templates>
