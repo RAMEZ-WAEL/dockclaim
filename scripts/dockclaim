@@ -192,7 +192,7 @@ cmd_package() {
     git archive HEAD -- "${PUBLIC_FILES[@]}" | tar -x -C "$tree"
     chmod -R a+rX "$tree"
     docker run --rm --network none --volume "$tree:/package:ro" --workdir /package --entrypoint python3 \
-        "$COMPOSE_PROJECT_NAME-tooling" scripts/ci/check_public_files.py || fail "the package holds private data"
+        "$COMPOSE_PROJECT_NAME-tooling" scripts/ci/check_public_files.py --package || fail "the package holds private data"
     (cd "$tree" && find . -type f -printf '%8s  %P\n' | sort -k2)
     info "$archive, $(find "$tree" -type f | wc -l) files, $(du -h "$archive" | cut -f1), commit $(git rev-parse --short HEAD)"
     sha256sum "$archive"

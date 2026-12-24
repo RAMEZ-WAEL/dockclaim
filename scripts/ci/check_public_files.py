@@ -1,4 +1,7 @@
-"""Fail when a file of the public package holds a secret, a private path or a note that must stay local."""
+"""Fail when a public file holds a secret or a private path.
+
+With ``--package`` the current directory is the finished package, so local settings and notes must not exist at all.
+"""
 
 import pathlib
 import re
@@ -17,7 +20,7 @@ PATTERNS = {
 ALLOWED = re.compile(r"git@github\.com|noreply@")
 
 problems = []
-is_package = not pathlib.Path(".git").exists()
+is_package = "--package" in sys.argv
 for path in sorted(pathlib.Path().rglob("*")):
     if SKIPPED & set(path.parts) or not path.is_file():
         continue
