@@ -4,7 +4,6 @@ Hidden buttons are not access control: any internal user can call ``create`` and
 therefore accept only an explicit list of fields from callers, so a field added later is protected by default.
 """
 
-from odoo import _
 from odoo.exceptions import AccessError
 
 # Chatter and activity mixins write these through the public write() method.
@@ -16,7 +15,7 @@ def check_fields(model, vals, allowed):
     forbidden = sorted(name for name in vals if name not in allowed and not name.startswith(MIXIN_PREFIXES))
     if forbidden:
         raise AccessError(
-            _(
+            model.env._(
                 "%(model)s: %(fields)s can only be changed by the claim workflow.",
                 model=model._description,
                 fields=", ".join(forbidden),

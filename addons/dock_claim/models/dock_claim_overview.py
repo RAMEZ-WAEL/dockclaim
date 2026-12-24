@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 
 from .dock_claim import GROUP_ACCOUNTANT, GROUP_APPROVER
 
@@ -28,26 +28,26 @@ class DockClaim(models.Model):
         cards = [self._overview_exposure_card(sees_money)]
         if is_approver:
             cards.append(
-                self._overview_card("to_approve", _("Waiting for a decision"), [("state", "=", "submitted")], True)
+                self._overview_card("to_approve", self.env._("Waiting for a decision"), [("state", "=", "submitted")], True)
             )
         else:
             cards.append(
                 self._overview_card(
                     "my_drafts",
-                    _("My drafts to submit"),
+                    self.env._("My drafts to submit"),
                     [("state", "=", "draft"), ("requester_id", "=", user.id)],
                     sees_money,
                 )
             )
         cards.append(
             self._overview_card(
-                "deadline", _("Deadline at risk"), [*undecided, ("deadline_date", "<=", soon)], sees_money
+                "deadline", self.env._("Deadline at risk"), [*undecided, ("deadline_date", "<=", soon)], sees_money
             )
         )
         cards.append(
             self._overview_card(
                 "to_ship",
-                _("Returns to ship"),
+                self.env._("Returns to ship"),
                 [("state", "=", "approved"), ("line_ids.return_move_ids.state", "not in", ("done", "cancel", False))],
                 sees_money,
             )
@@ -56,7 +56,7 @@ class DockClaim(models.Model):
             cards.append(
                 self._overview_card(
                     "to_credit",
-                    _("Credit notes to post"),
+                    self.env._("Credit notes to post"),
                     [("state", "=", "approved"), ("credit_note_ids.state", "=", "draft")],
                     True,
                 )
@@ -64,7 +64,7 @@ class DockClaim(models.Model):
             cards.append(self._overview_recovery_card())
         if is_approver:
             missing = self._overview_card(
-                "missing", _("Documents to repair"), [("document_state", "=", "missing")], True
+                "missing", self.env._("Documents to repair"), [("document_state", "=", "missing")], True
             )
             if missing["count"]:
                 cards.append(missing)
@@ -91,7 +91,7 @@ class DockClaim(models.Model):
         domain = [("shortage_balance", ">", 0)]
         card = {
             "key": "exposure",
-            "label": _("Billed, missing, unclaimed"),
+            "label": self.env._("Billed, missing, unclaimed"),
             "count": self.env["dock.claim.exposure"].search_count(domain),
             "res_model": "dock.claim.exposure",
             "domain": domain,
@@ -104,7 +104,7 @@ class DockClaim(models.Model):
         since = fields.Datetime.now() - timedelta(days=RECOVERY_PERIOD_DAYS)
         domain = [("state", "=", "settled"), ("settled_on", ">=", fields.Datetime.to_string(since))]
         card = self._overview_card(
-            "recovery", _("Recovered in %s days", RECOVERY_PERIOD_DAYS), domain, with_amount=False
+            "recovery", self.env._("Recovered in %s days", RECOVERY_PERIOD_DAYS), domain, with_amount=False
         )
         claimed = self._overview_sum(self._name, domain, "amount_company")
         card["amount"] = self._overview_sum(self._name, domain, "amount_recovered")

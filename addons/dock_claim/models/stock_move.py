@@ -1,4 +1,4 @@
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -14,7 +14,7 @@ class StockMove(models.Model):
         if "dock_claim_line_id" in vals and any(
             move.dock_claim_line_id and move.dock_claim_line_id.id != vals["dock_claim_line_id"] for move in self
         ):
-            raise UserError(_("A return cannot be detached from its supplier claim."))
+            raise UserError(self.env._("A return cannot be detached from its supplier claim."))
         return super().write(vals)
 
     @api.constrains("dock_claim_line_id", "product_uom_qty", "origin_returned_move_id")
@@ -25,11 +25,11 @@ class StockMove(models.Model):
             if line.claim_id.workflow_state not in ("approved", "cancelled") or any(
                 move.origin_returned_move_id != line.move_id or move.product_id != line.product_id for move in moves
             ):
-                raise ValidationError(_("This return does not match supplier claim %s.", line.claim_id.name))
+                raise ValidationError(self.env._("This return does not match supplier claim %s.", line.claim_id.name))
             returning = sum(move._dock_claim_active_qty(line.uom_id) for move in moves)
             if line.uom_id.compare(returning, line.quantity) > 0:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "Claim %(claim)s covers %(quantity)s units of %(product)s. Return additional units on a "
                         "separate transfer.",
                         claim=line.claim_id.name,

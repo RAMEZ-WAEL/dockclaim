@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_round
 
@@ -124,7 +124,7 @@ class DockClaimLine(models.Model):
         for line in self:
             if line.purchase_line_id.order_id != line.claim_id.purchase_id:
                 raise ValidationError(
-                    _(
+                    self.env._(
                         "%(product)s does not belong to purchase order %(order)s of this receipt.",
                         product=line.product_id.display_name,
                         order=line.claim_id.purchase_id.name,
@@ -132,11 +132,11 @@ class DockClaimLine(models.Model):
                 )
             if line.requires_return and not line.move_id:
                 raise ValidationError(
-                    _("%s was not received on this receipt, so it cannot be returned.", line.product_id.display_name)
+                    self.env._("%s was not received on this receipt, so it cannot be returned.", line.product_id.display_name)
                 )
             if float_round(line.quantity, precision_digits=digits) != line.quantity:
                 raise ValidationError(
-                    _("The claimed quantity of %s has too many decimals.", line.product_id.display_name)
+                    self.env._("The claimed quantity of %s has too many decimals.", line.product_id.display_name)
                 )
 
     @api.model_create_multi
@@ -151,7 +151,7 @@ class DockClaimLine(models.Model):
     def write(self, vals):
         check_fields(self, vals, LINE_FIELDS)
         if "claim_id" in vals and any(line.claim_id.id != vals["claim_id"] for line in self):
-            raise UserError(_("A line cannot be moved to another claim."))
+            raise UserError(self.env._("A line cannot be moved to another claim."))
         self.claim_id._require_state("draft")
         return super().write(vals)
 
@@ -185,7 +185,7 @@ class DockClaimLine(models.Model):
                 )
             if line.uom_id.compare(missing, 0) > 0:
                 raise UserError(
-                    _(
+                    self.env._(
                         "%(product)s: only %(available)s of the %(claimed)s claimed units are on a posted vendor bill "
                         "and not credited or claimed yet. Goods that were never billed need a plain return, "
                         "not a claim.",
@@ -201,7 +201,7 @@ class DockClaimLine(models.Model):
     # ------------------------------------------------------------------
 
     def _message_over_billed(self, balance):
-        return _(
+        return self.env._(
             "%(product)s: more units would be credited than were billed. Billed %(billed)s, credited %(credited)s, "
             "reserved by open claims %(reserved)s.",
             product=self.product_id.display_name,
@@ -211,7 +211,7 @@ class DockClaimLine(models.Model):
         )
 
     def _message_not_short(self, balance):
-        return _(
+        return self.env._(
             "%(product)s: %(claimed)s claimed as missing, but only %(available)s are. Billed %(billed)s, credited or "
             "claimed %(credited)s, received %(received)s, still expected on open receipts %(incoming)s.",
             product=self.product_id.display_name,
@@ -224,7 +224,7 @@ class DockClaimLine(models.Model):
         )
 
     def _message_not_returnable(self, balance):
-        return _(
+        return self.env._(
             "%(product)s: %(claimed)s claimed for return, but only %(available)s of the received units are not "
             "returned or claimed yet.",
             product=self.product_id.display_name,

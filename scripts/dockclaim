@@ -104,7 +104,7 @@ cmd_demo() {
     else
         info "Creating the demo database (a few minutes)"
         demo_compose run --rm --no-deps web \
-            odoo -d "$DEMO_DB" -i dock_claim --without-demo=all --stop-after-init --log-level=warn
+            odoo -d "$DEMO_DB" -i dock_claim --without-demo=True --stop-after-init --log-level=warn
     fi
     seed_demo
     wait_for_web
@@ -126,12 +126,14 @@ cmd_credentials() {
 URL:      http://localhost:$HTTP_PORT/odoo/dockclaim
 Password: $(cat "$LOCAL_DIR/demo_password")   (same for every demo user)
 
-Login        Role
-clerk        Dock Clerk, Northwind Components
-approver     Claims Approver, Northwind Components
-accountant   Settlement Accountant, both companies
-employee     Ordinary internal user without claim role
-clerk.south  Dock Clerk, Southgate Trading
+Login           Role
+clerk           Dock Clerk, Northwind Components
+approver        Claims Approver, Northwind Components
+accountant      Settlement Accountant, both companies
+employee        Ordinary internal user without claim role
+clerk.south     Dock Clerk, Southgate Trading
+approver.south  Claims Approver, Southgate Trading
+admin           Technical administrator, no claim role
 EOF
 }
 

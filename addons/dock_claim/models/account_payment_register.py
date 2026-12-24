@@ -1,4 +1,4 @@
-from odoo import _, models
+from odoo import models
 from odoo.exceptions import UserError
 
 
@@ -33,7 +33,7 @@ class AccountPaymentRegister(models.TransientModel):
         if is_single_payment and self.currency_id.compare_amounts(self.amount, payable) <= 0:
             return
         raise UserError(
-            _(
+            self.env._(
                 "%(bills)s: part of the amount is under an open supplier claim. Pay at most %(payable)s now, or settle "
                 "the claim first.",
                 bills=", ".join(disputed_bills.mapped("name")),

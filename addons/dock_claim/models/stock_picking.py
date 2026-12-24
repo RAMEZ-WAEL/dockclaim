@@ -1,4 +1,4 @@
-from odoo import Command, _, fields, models
+from odoo import Command, fields, models
 from odoo.exceptions import UserError
 
 
@@ -43,7 +43,7 @@ class StockPicking(models.Model):
     def action_open_dock_claims(self):
         self.ensure_one()
         if not self.dock_claim_ids:
-            raise UserError(_("There is no supplier claim on this receipt."))
+            raise UserError(self.env._("There is no supplier claim on this receipt."))
         action = self.env["ir.actions.act_window"]._for_xml_id("dock_claim.action_dock_claim")
         if len(self.dock_claim_ids) == 1:
             return {**action, "views": [(False, "form")], "res_id": self.dock_claim_ids.id}

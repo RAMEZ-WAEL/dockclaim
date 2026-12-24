@@ -14,7 +14,7 @@ class DockClaimAllocation(models.Model):
     _order = "claim_line_id, id"
 
     claim_line_id = fields.Many2one("dock.claim.line", required=True, index=True, ondelete="cascade", readonly=True)
-    claim_id = fields.Many2one(related="claim_line_id.claim_id", store=True, index=True, precompute=True)
+    claim_id = fields.Many2one(related="claim_line_id.claim_id", store=True, index=True)
     purchase_line_id = fields.Many2one(
         related="claim_line_id.purchase_line_id", store=True, index=True, precompute=True
     )

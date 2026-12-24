@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from odoo import Command, _, api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
@@ -272,7 +272,7 @@ class DockClaim(models.Model):
             receipt = claim.picking_id
             if receipt.state != "done" or receipt.picking_type_code != "incoming" or not receipt.purchase_id:
                 raise ValidationError(
-                    _("%s is not a validated receipt of a purchase order.", receipt.display_name)
+                    self.env._("%s is not a validated receipt of a purchase order.", receipt.display_name)
                 )
 
     @api.constrains("picking_id", "line_ids")
@@ -286,7 +286,7 @@ class DockClaim(models.Model):
             check_fields(self, vals, CREATE_FIELDS)
             receipt = self.env["stock.picking"].browse(vals.get("picking_id"))
             vals["name"] = (
-                self.env["ir.sequence"].with_company(receipt.company_id).next_by_code("dock.claim") or _("New")
+                self.env["ir.sequence"].with_company(receipt.company_id).next_by_code("dock.claim") or self.env._("New")
             )
         return super(DockClaim, records).create(vals_list)
 
@@ -315,7 +315,7 @@ class DockClaim(models.Model):
             if claim.workflow_state not in states:
                 labels = dict(self._fields["workflow_state"]._description_selection(self.env))
                 raise UserError(
-                    _(
+                    self.env._(
                         "Claim %(claim)s is %(current)s. This is only possible while it is: %(expected)s.",
                         claim=claim.name,
                         current=labels[claim.workflow_state],
@@ -330,7 +330,7 @@ class DockClaim(models.Model):
     def _begin_transition(self, group, *states):
         """Common entry of every transition: role, record access, row lock, then a fresh state check."""
         if not self.env.user.has_group(group):
-            raise AccessError(_("You do not have the role required for this step of a supplier claim."))
+            raise AccessError(self.env._("You do not have the role required for this step of a supplier claim."))
         self.check_access("write")
         self.env.flush_all()
         self.env.cr.execute(
@@ -344,9 +344,9 @@ class DockClaim(models.Model):
         self._begin_transition(GROUP_CLERK, "draft")
         for claim in self:
             if claim.requester_id != self.env.user:
-                raise AccessError(_("Only %s can submit this claim.", claim.requester_id.name))
+                raise AccessError(self.env._("Only %s can submit this claim.", claim.requester_id.name))
             if not claim.line_ids:
-                raise UserError(_("Add at least one line describing the missing or damaged goods."))
+                raise UserError(self.env._("Add at least one line describing the missing or damaged goods."))
         self.line_ids.purchase_line_id._dock_claim_lock()
         self._workflow_write({"workflow_state": "submitted", "submitted_on": fields.Datetime.now()})
         self.line_ids._reserve_on_bills()
@@ -362,10 +362,10 @@ class DockClaim(models.Model):
         self._begin_transition(GROUP_APPROVER, "submitted")
         for claim in self:
             if claim.requester_id == self.env.user:
-                raise UserError(_("You raised claim %s, so someone else has to approve it.", claim.name))
+                raise UserError(self.env._("You raised claim %s, so someone else has to approve it.", claim.name))
             if claim.is_late and not (reason or "").strip():
                 raise UserError(
-                    _(
+                    self.env._(
                         "Claim %(claim)s was submitted after the supplier deadline of %(deadline)s. "
                         "Approve it as an exception and give a reason.",
                         claim=claim.name,
@@ -402,7 +402,7 @@ class DockClaim(models.Model):
         for claim in self:
             if claim.workflow_state == "approved":
                 if not is_approver:
-                    raise AccessError(_("Only a claims approver can cancel an approved claim."))
+                    raise AccessError(self.env._("Only a claims approver can cancel an approved claim."))
                 claim._cancel_documents()
         self._record_decision("cancelled", reason)
         self._release_reservation()
@@ -418,7 +418,7 @@ class DockClaim(models.Model):
 
     def _require_reason(self, reason):
         if not (reason or "").strip():
-            raise UserError(_("Give a reason: the requester and the auditor need to understand this decision."))
+            raise UserError(self.env._("Give a reason: the requester and the auditor need to understand this decision."))
 
     def _record_decision(self, workflow_state, reason):
         self._workflow_write(
@@ -433,7 +433,7 @@ class DockClaim(models.Model):
         for claim in self:
             if reason:
                 claim.message_post(
-                    body=_("%(decision)s: %(reason)s", decision=labels[workflow_state], reason=reason.strip()),
+                    body=self.env._("%(decision)s: %(reason)s", decision=labels[workflow_state], reason=reason.strip()),
                     subtype_xmlid="mail.mt_comment",
                 )
         self.activity_unlink([REVIEW_ACTIVITY, DEADLINE_ACTIVITY])
@@ -453,8 +453,9 @@ class DockClaim(models.Model):
     # ------------------------------------------------------------------
 
     def _release_reservation(self):
-        # sudo: allocations expose bill data, so no role can edit them directly. The transition is already authorized.
-        self.line_ids.allocation_ids.sudo().unlink()
+        # sudo: allocations expose bill data, so no role can edit them and a clerk cannot even read them. The
+        # transition itself is already authorized.
+        self.sudo().line_ids.allocation_ids.unlink()
 
     def _check_quantities(self):
         """Verify the result instead of predicting it.
@@ -469,7 +470,7 @@ class DockClaim(models.Model):
         for line in self.line_ids:
             balance = balances.get(line.purchase_line_id.id)
             if not balance:
-                raise UserError(_("%s is not on a confirmed purchase order.", line.product_id.display_name))
+                raise UserError(self.env._("%s is not on a confirmed purchase order.", line.product_id.display_name))
             uom = line.uom_id
             if uom.compare(balance.credit_balance, 0) < 0:
                 raise UserError(line._message_over_billed(balance))
@@ -515,15 +516,15 @@ class DockClaim(models.Model):
         ]
         picking = self.env["stock.picking"].browse(wizard.action_create_returns()["res_id"])
         picking.origin = f"{self.name} ({self.picking_id.name})"
-        self.message_post(body=_("Return %s created.", picking._get_html_link()))
+        self.message_post(body=self.env._("Return %s created.", picking._get_html_link()))
 
     def _create_missing_credit_notes(self):
         self.ensure_one()
         allocations = self.line_ids.allocation_ids.filtered("qty_to_credit")
         for bill, bill_allocations in allocations.grouped("bill_id").items():
             credit_note = self.env["account.move"].create(self._prepare_credit_note_vals(bill, bill_allocations))
-            self.message_post(body=_("Draft credit note created for bill %s.", bill._get_html_link()))
-            credit_note.message_post(body=_("Generated by supplier claim %s.", self._get_html_link()))
+            self.message_post(body=self.env._("Draft credit note created for bill %s.", bill._get_html_link()))
+            credit_note.message_post(body=self.env._("Generated by supplier claim %s.", self._get_html_link()))
 
     def _prepare_credit_note_vals(self, bill, allocations):
         """Credit note of one bill. ``reversed_entry_id`` makes Odoo reconcile it with the bill when it is posted."""
@@ -551,13 +552,15 @@ class DockClaim(models.Model):
         credit_notes = self.credit_note_ids.filtered(lambda move: move.state != "cancel")
         if "done" in returns.mapped("state") or "posted" in credit_notes.mapped("state"):
             raise UserError(
-                _(
+                self.env._(
                     "Goods were already returned or the credit note is posted for %s. Reverse those documents first.",
                     self.name,
                 )
             )
         returns.picking_id.action_cancel()
-        credit_notes.button_cancel()
+        # sudo: purchase users may create vendor credit notes, but cancelling one makes Odoo look at payments, which
+        # they cannot read. Limited to the unposted credit notes this claim created.
+        credit_notes.sudo().button_cancel()
 
     # ------------------------------------------------------------------
     # Scheduled action
@@ -596,11 +599,11 @@ class DockClaim(models.Model):
 
     def action_open_returns(self):
         self.ensure_one()
-        return self._document_action(self.return_picking_ids, _("Returns"))
+        return self._document_action(self.return_picking_ids, self.env._("Returns"))
 
     def action_open_credit_notes(self):
         self.ensure_one()
-        return self._document_action(self.credit_note_ids, _("Vendor Credit Notes"))
+        return self._document_action(self.credit_note_ids, self.env._("Vendor Credit Notes"))
 
     def _document_action(self, records, name):
         action = {"type": "ir.actions.act_window", "name": name, "res_model": records._name}

@@ -1,4 +1,4 @@
-from odoo import Command, _, api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import SQL
 
@@ -18,7 +18,8 @@ class DockClaimExposure(models.Model):
     _name = "dock.claim.exposure"
     _description = "Unclaimed Supplier Exposure"
     _auto = False
-    _order = "exposure_amount desc, id"
+    # Not by amount: ordering by a field the user cannot read raises an access error for dock clerks.
+    _order = "shortage_balance desc, id"
     _rec_name = "product_id"
 
     purchase_line_id = fields.Many2one("purchase.order.line", readonly=True)
@@ -162,14 +163,14 @@ class DockClaimExposure(models.Model):
         self.check_access("read")
         shortages = self.filtered(lambda row: row.uom_id.compare(row.shortage_balance, 0) > 0)
         if not shortages:
-            raise UserError(_("None of the selected lines has missing goods left to claim."))
+            raise UserError(self.env._("None of the selected lines has missing goods left to claim."))
         vals_list = []
         for order, rows in shortages.grouped("order_id").items():
             receipt = order.picking_ids.filtered(
                 lambda picking: picking.state == "done" and picking.picking_type_code == "incoming"
             ).sorted("date_done")[-1:]
             if not receipt:
-                raise UserError(_("%s has no validated receipt to claim against.", order.name))
+                raise UserError(self.env._("%s has no validated receipt to claim against.", order.name))
             vals_list.append(
                 {
                     "picking_id": receipt.id,

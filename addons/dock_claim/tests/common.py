@@ -1,4 +1,7 @@
+from contextlib import contextmanager
+
 from odoo import Command, fields
+from odoo.exceptions import UserError
 from odoo.tests import new_test_user
 
 from odoo.addons.stock_account.tests.common import TestStockValuationCommon
@@ -41,8 +44,19 @@ class DockClaimCommon(TestStockValuationCommon):
             company_ids=[Command.set(companies.ids)],
         )
 
+    @staticmethod
+    def _as(user, records):
+        """``records`` as seen by ``user`` with all their companies selected."""
+        return records.with_user(user).with_context(allowed_company_ids=user.company_ids.ids)
+
+    @contextmanager
+    def assertRefused(self, message, exception=UserError):
+        """The call fails with ``message``, and everything it did before failing is rolled back."""
+        with self.assertRaisesRegex(exception, message), self.cr.savepoint():
+            yield
+
     @classmethod
-    def _purchase(cls, lines, company=None, partner=None, **values):
+    def _purchase(cls, lines, company=None, partner=None, uom=None, **values):
         """Confirmed purchase order. ``lines``: ``[(product, quantity, price), ...]``."""
         company = company or cls.company_a
         order = (
@@ -57,6 +71,7 @@ class DockClaimCommon(TestStockValuationCommon):
                             {
                                 "product_id": product.id,
                                 "product_qty": quantity,
+                                "product_uom_id": (uom or product.uom_id).id,
                                 "price_unit": price,
                                 "tax_ids": [Command.set(cls.tax.ids if company == cls.company_a else [])],
                             }
@@ -75,7 +90,11 @@ class DockClaimCommon(TestStockValuationCommon):
         """Validate the open receipt with the given quantities per product, natively."""
         receipt = order.picking_ids.filtered(lambda picking: picking.state not in ("done", "cancel"))
         for move in receipt.move_ids:
-            move.quantity = (quantities or {}).get(move.product_id, move.product_uom_qty)
+            if move.product_id in (quantities or {}):
+                order_uom = move.purchase_line_id.product_uom_id
+                move.quantity = order_uom._compute_quantity(quantities[move.product_id], move.product_uom)
+            else:
+                move.quantity = move.product_uom_qty
             move.picked = True
         context = {"skip_backorder": True}
         if not backorder:
@@ -121,9 +140,9 @@ class DockClaimCommon(TestStockValuationCommon):
     def _claim(cls, receipt, lines, user=None, **values):
         """Draft claim raised by a clerk. ``lines``: ``[(product, kind, quantity), ...]``."""
         order_lines = {line.product_id: line for line in receipt.purchase_id.order_line}
+        user = user or cls.clerk
         return (
-            cls.env["dock.claim"]
-            .with_user(user or cls.clerk)
+            cls._as(user, cls.env["dock.claim"])
             .create(
                 {
                     "picking_id": receipt.id,

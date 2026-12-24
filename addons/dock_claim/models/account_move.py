@@ -1,4 +1,4 @@
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -44,7 +44,7 @@ class AccountMove(models.Model):
         if "dock_claim_id" in vals and any(
             move.dock_claim_id and move.dock_claim_id.id != vals["dock_claim_id"] for move in self
         ):
-            raise UserError(_("A credit note cannot be detached from its supplier claim."))
+            raise UserError(self.env._("A credit note cannot be detached from its supplier claim."))
         return super().write(vals)
 
     @api.constrains("dock_claim_id", "reversed_entry_id", "move_type")
@@ -56,7 +56,7 @@ class AccountMove(models.Model):
                 or claim.workflow_state not in ("approved", "cancelled")
                 or move.reversed_entry_id not in claim.line_ids.allocation_ids.bill_id
             ):
-                raise ValidationError(_("This document does not match supplier claim %s.", claim.name))
+                raise ValidationError(self.env._("This document does not match supplier claim %s.", claim.name))
 
     def _post(self, soft=True):
         self.sudo().filtered("dock_claim_id")._check_dock_claim_quantities()
@@ -67,18 +67,18 @@ class AccountMove(models.Model):
         for move in self:
             if move.dock_claim_id.workflow_state != "approved":
                 raise UserError(
-                    _("Supplier claim %s is not approved, so its credit note cannot be posted.", move.dock_claim_id.name)
+                    self.env._("Supplier claim %s is not approved, so its credit note cannot be posted.", move.dock_claim_id.name)
                 )
             for line in move.invoice_line_ids.filtered(lambda line: line.display_type == "product"):
                 allocation = line.dock_claim_allocation_id
                 if not allocation:
                     raise UserError(
-                        _("%s is not part of the supplier claim. Use a separate credit note for it.", line.name)
+                        self.env._("%s is not part of the supplier claim. Use a separate credit note for it.", line.name)
                     )
                 credited = line._dock_claim_qty_in(allocation.uom_id)
                 if allocation.uom_id.compare(credited, allocation.quantity) > 0:
                     raise UserError(
-                        _(
+                        self.env._(
                             "%(product)s: the claim covers %(claimed)s units, the credit note has %(credited)s.",
                             product=line.product_id.display_name,
                             claimed=allocation.quantity,
@@ -107,7 +107,7 @@ class AccountMoveLine(models.Model):
             line.dock_claim_allocation_id and line.dock_claim_allocation_id.id != vals["dock_claim_allocation_id"]
             for line in self
         ):
-            raise UserError(_("A credit note line cannot be detached from its supplier claim."))
+            raise UserError(self.env._("A credit note line cannot be detached from its supplier claim."))
         return super().write(vals)
 
     @api.constrains("dock_claim_allocation_id", "move_id")
@@ -119,7 +119,7 @@ class AccountMoveLine(models.Model):
                 or line.move_id.reversed_entry_id != allocation.bill_id
                 or line.product_id != allocation.bill_line_id.product_id
             ):
-                raise ValidationError(_("This credit note line does not match its supplier claim."))
+                raise ValidationError(self.env._("This credit note line does not match its supplier claim."))
 
     def _dock_claim_qty_in(self, uom):
         self.ensure_one()

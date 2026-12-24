@@ -12,7 +12,7 @@ LOG=/artifacts/test.log
 fresh_database "$DB"
 echo "Running tests $TAGS (log: .artifacts/test.log)"
 status=0
-run_odoo -d "$DB" -i dock_claim --without-demo=all --test-tags "$TAGS" --stop-after-init \
+run_odoo -d "$DB" -i dock_claim --without-demo=True --test-tags "$TAGS" --stop-after-init \
     --screenshots=/artifacts/tours > "$LOG" 2>&1 || status=$?
 grep -E " (ERROR|CRITICAL|WARNING) " -A25 "$LOG" | head -"${MAX_LINES:-150}" || true
 python3 "$(dirname "$0")/check_test_log.py" "$LOG" "$status"
