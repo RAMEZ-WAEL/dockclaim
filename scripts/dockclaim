@@ -181,7 +181,9 @@ cmd_upgrade() {
 
 cmd_a11y() { run_check a11y scripts/ci/a11y.sh; }
 
-# Repeat a browser test under several processor limits. Only this container is limited, the host is not loaded.
+# Repeat a browser test under several processor limits (CPUS). Only this container is limited.
+# PROFILES=/var/tmp puts the browser profile on the disk instead of in memory. There is no option to slow the disk down:
+# on a shared file system a container with a write limit can block every other program of the machine.
 cmd_flake() {
     local runs=${RUNS:-10} limits=${CPUS:-"$(nproc) 2 1 0.5"} tag=${TOUR:-/dock_claim:TestUiPhone} container limit
     CHECK=flake
@@ -192,7 +194,8 @@ cmd_flake() {
     docker exec "$container" bash scripts/ci/repeat_tour.sh prepare
     for limit in $limits; do
         docker update --cpus "$limit" "$container" >/dev/null
-        docker exec "$container" bash scripts/ci/repeat_tour.sh run "$limit" "$runs" "$tag"
+        docker exec --env TMPDIR="${PROFILES:-/tmp}" "$container" \
+            bash scripts/ci/repeat_tour.sh run "$limit" "$runs" "$tag"
     done
     docker update --cpus "$(nproc)" "$container" >/dev/null
     docker exec "$container" bash scripts/ci/repeat_tour.sh report
@@ -202,12 +205,12 @@ cmd_screenshots() {
     run_check screenshots scripts/ci/screenshots.sh
     mkdir -p docs/img
     cp "$ARTIFACTS"/media/*.png "$ARTIFACTS"/media/main-flow.mp4 docs/img/
-    cp "$ARTIFACTS/media/sample-claim-notice.pdf" docs/
-    info "Updated docs/img and docs/sample-claim-notice.pdf. Look at them before you commit."
+    cp "$ARTIFACTS"/media/sample-*.pdf docs/
+    info "Updated docs/img and the sample PDFs in docs. Look at them before you commit."
 }
 
 # Everything that is published. A file outside this list never ends up in the package.
-PUBLIC_FILES=(README.md LICENSE Makefile pyproject.toml .pylintrc .gitignore .dockerignore .github
+PUBLIC_FILES=(README.md CHANGELOG.md Makefile pyproject.toml .pylintrc .gitignore .dockerignore .github
     compose.yaml compose.test.yaml compose.bench.yaml addons demo docker docs scripts)
 
 cmd_package() {

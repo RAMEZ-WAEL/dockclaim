@@ -21,16 +21,20 @@ BASE = os.environ["BASE_URL"]
 ARTIFACTS = pathlib.Path("/artifacts/a11y")
 SIZES = {"desktop": {"width": 1366, "height": 768}, "phone": {"width": 390, "height": 844}}
 ROLES = ["approver", "clerk", "accountant"]
-LIST_BUTTON = ".o_switch_view.o_list"
-RECORD = ".o_kanban_record:not(.o_kanban_ghost), .o_data_row td.o_data_cell"
-# Name: address, the elements to click before the scan. Add a screen here to have it scanned.
+MONEY = ["approver", "accountant"]
+VIEW = ".o_list_view, .o_kanban_view, .o_form_view"
+# Everything on the overview that opens records.
+CARDS = ".o_dock_claim_overview :is([data-card], [data-part], [data-bucket])"
+# Name: address, the elements to click before the scan, the roles that may open it. Add a screen here to have it scanned.
 SCREENS = {
-    "overview": ("/odoo/dockclaim", []),
-    "claims kanban": ("/odoo/supplier-claims", []),
-    "claims list": ("/odoo/supplier-claims?view_type=list", []),
-    "claim form": ("/odoo/supplier-claims?view_type=list", [".o_data_row td.o_data_cell"]),
-    "unclaimed shortages": ("/odoo/unclaimed-shortages", []),
-    "accepted losses": ("/odoo/accepted-losses", []),
+    "overview": ("/odoo/dockclaim", [], ROLES),
+    "claims kanban": ("/odoo/supplier-claims", [], ROLES),
+    "claims list": ("/odoo/supplier-claims?view_type=list", [], ROLES),
+    "claim form": ("/odoo/supplier-claims?view_type=list", [".o_data_row td.o_data_cell"], ROLES),
+    "unclaimed shortages": ("/odoo/unclaimed-shortages", [], ROLES),
+    "accepted losses": ("/odoo/accepted-losses", [], ROLES),
+    "supplier discrepancies": ("/odoo/supplier-discrepancies", [], MONEY),
+    "payments to check": ("/odoo/dockclaim", ["[data-card=payments]"], ["accountant"]),
 }
 # What stock Odoo views look like to axe, to tell its findings from ours.
 NATIVE = {
@@ -67,7 +71,7 @@ def open_screen(page, address, clicks):
     settle(page)
     for selector in clicks:
         page.locator(selector).first.click()
-        page.wait_for_selector(".o_form_view")
+        page.wait_for_selector(VIEW)
         settle(page)
 
 
@@ -104,16 +108,18 @@ def scan(page):
 
 def check_keyboard(page):
     """Reach every card of the overview with the Tab key and open it with Enter. Returns the problems."""
-    open_screen(page, *SCREENS["overview"])
-    cards = page.locator(".o_dock_claim_card").evaluate_all("cards => cards.map((card) => card.dataset.card)")
+    overview = SCREENS["overview"][0]
+    open_screen(page, overview, [])
+    name = "Object.values({name}.dataset)[0]"
+    cards = page.locator(CARDS).evaluate_all(f"cards => cards.map((card) => {name.format(name='card')})")
     if not cards:
         return ["the overview has no cards"]
     problems = []
     for card in cards:
-        open_screen(page, *SCREENS["overview"])
-        for _step in range(60):
+        open_screen(page, overview, [])
+        for _step in range(80):
             page.keyboard.press("Tab")
-            if page.evaluate("document.activeElement.dataset.card") == card:
+            if page.evaluate(name.format(name="document.activeElement")) == card:
                 break
         else:
             problems.append(f"card '{card}' cannot be reached with Tab")
@@ -123,7 +129,7 @@ def check_keyboard(page):
             problems.append(f"card '{card}' shows no focus")
         page.keyboard.press("Enter")
         try:
-            page.wait_for_selector(".o_list_view, .o_kanban_view", timeout=10_000)
+            page.wait_for_selector(VIEW, timeout=10_000)
         except PlaywrightError as error:
             problems.append(f"card '{card}' does not open with Enter: {str(error).splitlines()[0]}")
     print(f"  {len(cards)} cards: {', '.join(cards)}")
@@ -159,7 +165,9 @@ def scan_all(browser, sessions):
                 open_screen(page, address, clicks)
                 native[size] |= {finding["signature"] for finding in scan(page)}
                 print(f"  native: {name}, {size}")
-            for name, (address, clicks) in SCREENS.items():
+            for name, (address, clicks, roles) in SCREENS.items():
+                if role not in roles:
+                    continue
                 open_screen(page, address, clicks)
                 if page.locator(".o_dialog, .o_error_dialog").count():
                     problems.append(f"{name}, {role}, {size}: a dialog covers the screen")

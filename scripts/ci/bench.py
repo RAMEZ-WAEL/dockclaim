@@ -288,7 +288,9 @@ def measure_volume():
     exposure = as_user(approver, env["dock.claim.exposure"])
     overview = as_user(approver, env["dock.claim"])
     report = as_user(approver, env["ir.actions.report"])
-    notice = "dock_claim.report_claim_notice"
+    analysis = as_user(approver, env["dock.claim.supplier.report"])
+    notice, settlement = "dock_claim.report_claim_notice", "dock_claim.report_claim_settlement"
+    exposure_statement = "dock_claim.report_exposure"
     everything = [("shortage_balance", ">", 0)]
     fast_and_complete = exposure.search_count(SHORTAGE_DOMAIN), exposure.search_count(everything)
     assert len(set(fast_and_complete)) == 1, f"the prefilter hides shortages: {fast_and_complete}"
@@ -302,11 +304,17 @@ def measure_volume():
     measure("Shortage list, count", count)
     measure("Shortage list, first page", lambda _: exposure.search(SHORTAGE_DOMAIN, limit=80).mapped("exposure_amount"))
     measure("Overview", lambda _: overview.get_overview())
+    measure("Supplier analysis, first page", lambda _: analysis.search([], limit=80).mapped("discrepancy_rate"))
     measure("Create a claim with 10 lines", lambda _: draft_claim(receipt))
     measure("Submit it", lambda c: c.action_submit(), lambda: draft_claim(receipt))
     measure("Approve it", lambda c: c.action_approve(), lambda: submitted_claim(receipt))
     measure("Claim notice, HTML", lambda c: report._render_qweb_html(notice, c.ids), lambda: approved_claim(receipt))
     measure("Claim notice, PDF", lambda c: report._render_qweb_pdf(notice, c.ids), lambda: approved_claim(receipt))
+    measure(
+        "Claim settlement, PDF", lambda c: report._render_qweb_pdf(settlement, c.ids), lambda: approved_claim(receipt)
+    )
+    measure("Exposure statement, HTML", lambda _: report._render_qweb_html(exposure_statement, north.ids))
+    measure("Exposure statement, PDF", lambda _: report._render_qweb_pdf(exposure_statement, north.ids))
     # For comparison: what the prefilter and the setting in the Compose files are worth.
     measure("Shortage list, count, without prefilter", lambda _: exposure.search_count(everything))
     measure("Shortage list, count, with JIT", with_setting("jit", "on", count))

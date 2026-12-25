@@ -55,16 +55,27 @@ def stage_seconds(log):
     return {name: (reached[name] - reached[previous]).total_seconds() for previous, name in itertools.pairwise(reached)}
 
 
+def host_stalls():
+    """Seconds since boot in which some process of the machine waited for a processor, the disk or memory."""
+    totals = {}
+    for resource in ("cpu", "io", "memory"):
+        pressure = pathlib.Path("/proc/pressure", resource)
+        if pressure.exists():
+            totals[resource] = int(pressure.read_text().split("total=")[1].split()[0]) / 1e6
+    return totals
+
+
 def run_once(label, number, tag):
     database = f"{TEMPLATE}_run"
     recreate_database(database, TEMPLATE)
-    start = time.monotonic()
+    before, start = host_stalls(), time.monotonic()
     status, log = odoo(database, "--test-tags", tag, "--screenshots=/tmp/tours")
     duration = time.monotonic() - start
+    waited = {name: round(total - before[name], 1) for name, total in host_stalls().items()}
     summary = SUMMARY.search(log)
     passed = status == 0 and summary and summary.groups()[:2] == ("0", "0") and int(summary[3]) > 0
     seconds = stage_seconds(log)
-    result = {"limit": label, "passed": bool(passed), "duration": round(duration, 1), "stages": seconds}
+    result = {"limit": label, "passed": bool(passed), "duration": round(duration, 1), "stages": seconds, "host": waited}
     if not passed:
         missing = [stage for stage, _pattern in STAGES[1:] if stage not in seconds]
         errors = re.findall(r"^(?:\w+\.)*\w*(?:Error|Exception|SkipTest|Failure)\b.*", log, re.MULTILINE)
@@ -99,6 +110,9 @@ def report():
             f"{label:<8}{len(group):>5}{passed:>8}{len(group) - passed:>8}   "
             + "".join(f"{cell:>18}" for cell in cells)
         )
+        waits = [result.get("host", {}) for result in group]
+        host = [f"{name} {statistics.median(wait[name] for wait in waits):.0f}s" for name in waits[0]]
+        lines.append(f"{'':<12}whole machine waiting, median per run: {', '.join(host)}")
         stops = [f"{result['stopped_at']}: {result['error']}" for result in group if not result["passed"]]
         lines += [f"{'':<12}{stops.count(stop)} x {stop}" for stop in dict.fromkeys(stops)]
     text = "\n".join(lines)

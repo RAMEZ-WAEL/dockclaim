@@ -25,6 +25,10 @@ services:
       USER: odoo
       PASSWORD: odoo
     shm_size: 1gb
+    tmpfs:
+      # Chromium writes its profile here and waits for the disk before it answers. On a busy disk that took longer than
+      # the ten seconds Odoo allows (see scripts/ci/repeat_tour.py).
+      - /tmp:mode=1777
     volumes:
       - .:/opt/dockclaim:ro
       - ./addons:/mnt/extra-addons:ro

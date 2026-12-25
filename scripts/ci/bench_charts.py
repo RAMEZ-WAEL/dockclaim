@@ -45,6 +45,7 @@ CHARTS = [
             "Shortage list, count, without prefilter": "Shortages, no prefilter",
             "Shortage list, count, with JIT": "Shortages, JIT on",
             "Overview": "Overview",
+            "Exposure statement, PDF": "Exposure statement, PDF",
             "Shortage list, count": "Shortages, as shipped",
         },
     ),
