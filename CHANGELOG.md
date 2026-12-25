@@ -20,6 +20,7 @@
 - A payment and a claim submitted at the same moment could both succeed.
 - A grouped payment was refused as a whole when one of its bills was disputed. Now only the disputed part stays open.
 - Payments without a journal entry, possible in Odoo Enterprise, were not covered by the hold.
+- `make demo` on an existing demo updated the database but kept running the previous code.
 
 **Update:** `odoo -d <database> -u dock_claim`. No manual step.
 

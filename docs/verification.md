@@ -1,7 +1,7 @@
 # Verification
 
-Local runs on 2026-12-25 at revision `1de7698`. Later commits change documentation and one line of the CI workflow. Every
-command creates its own disposable database. The logs stay in `.artifacts/`, which is not part of the repository.
+Local runs on 2026-12-25 at revision `1de7698`. After that the addon and its tests did not change, only documentation, one
+line of the CI workflow and `make demo` (see below). Every command creates its own disposable database. The logs stay in `.artifacts/`, which is not part of the repository.
 
 **Environment:** Linux x86-64, 16 threads, 23 GB memory, shared with other work. Docker 29.10.1, Compose 5.8.1, Odoo
 19.0-20261215 (image digest in [docker/Dockerfile](../docker/Dockerfile)), PostgreSQL 16.15, Python 3.12.3, Chromium
@@ -20,7 +20,7 @@ command creates its own disposable database. The logs stay in `.artifacts/`, whi
 | `make a11y` | Passed: no serious or critical finding in DockClaim's own elements, every card works with the keyboard |
 | `make bench` | Three volumes, see [benchmarks.md](benchmarks.md) |
 | `make screenshots` | The complete demo script and all screens of this documentation, no browser error |
-| `make package`, then `doctor`, `demo`, `verify` and `stop` from the unpacked ZIP | Passed, with its own project name, port and volumes |
+| `make package`, then the documented steps from the unpacked ZIP | Two problems in the first rehearsal, see below. The result for the final ZIP cannot be inside it and is kept next to it |
 | GitHub Actions | **Not run on GitHub**, because nothing was published. See below |
 
 `make test` fails on an error, a failed assertion, a skipped test, a warning of the addon, or when the number of executed
@@ -70,6 +70,16 @@ Odoo allows.
 So the tour itself is fine, and a slow disk is enough to cause the failure. The test containers now keep Chromium's profile
 in memory, and no time limit was raised. The experiment with the slow disk was not repeated after the change, because the
 limit slowed down the whole machine. That the change prevents the failure is therefore likely, but not proven.
+
+## What the release rehearsal found
+
+- **`make demo` over an existing demo ran the old code.** The database was updated and the command reported success, but
+  the screens were those of 19.0.1.0.0. The Odoo image declares the addon folder as a volume, and Compose passes such a
+  volume on to the next container. It is now removed first, and `make demo` fails when the running files differ from the
+  folder.
+- **The demo walk stopped once.** While the complete tests and the mutation run used the machine too, one page did not load
+  within 30 seconds. Two repetitions without that load passed, and so did 160 loads of the same page, 140 of them seven at
+  a time (at most 3.3 seconds). The cause was not found.
 
 ## Not covered
 
