@@ -8,6 +8,7 @@ import contextlib
 import os
 import pathlib
 import re
+import time
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -36,6 +37,10 @@ class Walk:
         context = self.browser.new_context(viewport=viewport, base_url=BASE, **options)
         page = context.new_page()
         page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.waiting = {}
+        page.on("request", lambda request: self.waiting.update({request: time.monotonic()}))
+        for event in ("requestfinished", "requestfailed"):
+            page.on(event, lambda request: self.waiting.pop(request, None))
         return context, page
 
     def _login(self, login):
@@ -50,6 +55,15 @@ class Walk:
             context.close()
         return self.sessions[login]
 
+    def explain(self):
+        """What the last page was waiting for, and whether the whole machine was busy."""
+        for request, since in self.waiting.items():
+            print(f"waiting for {time.monotonic() - since:.0f}s: {request.method} {request.url}")
+        for resource in ("cpu", "io", "memory"):
+            pressure = pathlib.Path("/proc/pressure") / resource
+            if pressure.exists():
+                print(f"{resource} pressure: {pressure.read_text().splitlines()[0]}")
+
     @contextlib.contextmanager
     def as_user(self, login, path, caption=None, viewport=None):
         """A page opened by ``login``. With a caption it becomes a part of the film."""
@@ -57,7 +71,7 @@ class Walk:
         if viewport == PHONE:
             options |= {"has_touch": True, "is_mobile": True, "device_scale_factor": 2}
         if caption:
-            options |= {"record_video_dir": MEDIA / "raw", "record_video_size": DESKTOP}
+            options |= {"record_video_dir": "/tmp/film", "record_video_size": DESKTOP}
         context, page = self._new_page(viewport or DESKTOP, **options)
         page.goto(path)
         settle(page)
@@ -261,9 +275,12 @@ MEDIA.mkdir(exist_ok=True)
 with sync_playwright() as playwright:
     chromium = playwright.chromium.launch(args=["--no-sandbox"])
     current = Walk(chromium)
-    settle_claim(current, dispute(current))
-    tour(current)
+    try:
+        settle_claim(current, dispute(current))
+        tour(current)
+    except Exception:
+        current.explain()
+        raise
     chromium.close()
-(MEDIA / "raw").rmdir()
 if current.errors:
     raise SystemExit("Browser errors:\n" + "\n".join(current.errors))
