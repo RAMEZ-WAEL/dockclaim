@@ -5,6 +5,11 @@ $dock-claim-parts: (
     open_credit: #00b894,
 );
 
+// Secondary text. Odoo's muted grey has a contrast of 4.3 on white, less than the 4.5 that WCAG AA asks for.
+.o_dock_claim_hint {
+    color: $o-gray-700;
+}
+
 .o_dock_claim_overview {
     @each $key, $color in $dock-claim-parts {
         .o_dock_claim_part_#{$key} {

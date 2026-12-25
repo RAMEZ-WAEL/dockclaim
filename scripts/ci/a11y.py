@@ -4,7 +4,8 @@ A page of Odoo holds elements of three owners, and only the first one can fail t
 
   dockclaim  inside an element with the class prefix ``o_dock_claim``, or in the content of a DockClaim view and not
              found on Odoo's own screens
-  odoo       in the content of a view, but the same finding exists on a native purchase or inventory screen
+  odoo       in the content of a view, but the same finding exists on a native purchase or inventory screen, or it is
+             inside the chatter or the pivot table, whose markup no addon controls
   webclient  the navigation bar, the search bar and everything else around the view
 """
 
@@ -22,7 +23,9 @@ ARTIFACTS = pathlib.Path("/artifacts/a11y")
 SIZES = {"desktop": {"width": 1366, "height": 768}, "phone": {"width": 390, "height": 844}}
 ROLES = ["approver", "clerk", "accountant"]
 MONEY = ["approver", "accountant"]
-VIEW = ".o_list_view, .o_kanban_view, .o_form_view"
+# On a phone Odoo shows cards instead of a list.
+RECORD = ".o_data_row td.o_data_cell, .o_kanban_record:not(.o_kanban_ghost)"
+VIEW = ".o_list_view, .o_kanban_view, .o_form_view, .o_pivot_view, .o_graph_view"
 # Everything on the overview that opens records.
 CARDS = ".o_dock_claim_overview :is([data-card], [data-part], [data-bucket])"
 # Name: address, the elements to click before the scan, the roles that may open it. Add a screen here to scan it.
@@ -30,7 +33,7 @@ SCREENS = {
     "overview": ("/odoo/dockclaim", [], ROLES),
     "claims kanban": ("/odoo/supplier-claims", [], ROLES),
     "claims list": ("/odoo/supplier-claims?view_type=list", [], ROLES),
-    "claim form": ("/odoo/supplier-claims?view_type=list", [".o_data_row td.o_data_cell"], ROLES),
+    "claim form": ("/odoo/supplier-claims?view_type=list", [RECORD], ROLES),
     "unclaimed shortages": ("/odoo/unclaimed-shortages", [], ROLES),
     "accepted losses": ("/odoo/accepted-losses", [], ROLES),
     "supplier discrepancies": ("/odoo/supplier-discrepancies", [], MONEY),
@@ -39,7 +42,7 @@ SCREENS = {
 # What stock Odoo views look like to axe, to tell its findings from ours.
 NATIVE = {
     "purchase orders list": ("/odoo/purchase-orders?view_type=list", []),
-    "purchase order form": ("/odoo/purchase-orders?view_type=list", [".o_data_row td.o_data_cell"]),
+    "purchase order form": ("/odoo/purchase-orders?view_type=list", [RECORD]),
     "purchase orders kanban": ("/odoo/purchase-orders?view_type=kanban", []),
     "transfers list": ("/odoo/action-stock.action_picking_tree_all?view_type=list", []),
     "transfers kanban": ("/odoo/action-stock.action_picking_tree_all?view_type=kanban", []),
@@ -49,6 +52,7 @@ FAILING = ("serious", "critical")
 OWNER = """selector => {
     const element = document.querySelector(selector);
     if (element?.closest("[class*=o_dock_claim]")) return "dockclaim";
+    if (element?.closest(".o-mail-Chatter, .o_pivot")) return "odoo";
     return element?.closest(".o_content") && !element.closest(".o_control_panel") ? "view" : "webclient";
 }"""
 IDENTITY = """selector => {

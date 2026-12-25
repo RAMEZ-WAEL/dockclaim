@@ -148,7 +148,7 @@
                             <div class="my-3" invisible="workflow_state in ('rejected', 'cancelled') and not evidence_ids">
                                 <field name="evidence_ids" widget="many2many_binary" nolabel="1"
                                        readonly="workflow_state not in ('draft', 'submitted', 'approved')"/>
-                                <span class="text-muted small">
+                                <span class="o_dock_claim_hint small">
                                     Printed in the claim notice. Files in the chatter stay internal.
                                 </span>
                             </div>
@@ -198,7 +198,7 @@
         <field name="name">dock.claim.list</field>
         <field name="model">dock.claim</field>
         <field name="arch" type="xml">
-            <list string="Supplier Claims" sample="1" decoration-muted="state in ('rejected', 'cancelled')">
+            <list string="Supplier Claims" sample="1">
                 <field name="name" decoration-bf="1"/>
                 <field name="partner_id"/>
                 <field name="purchase_id"/>
@@ -243,7 +243,7 @@
                             <field name="amount_company" widget="monetary"/>
                         </div>
                         <field name="partner_id" class="text-truncate"/>
-                        <field name="purchase_id" class="text-muted"/>
+                        <field name="purchase_id" class="o_dock_claim_hint"/>
                         <span t-if="record.document_state.raw_value == 'missing'" class="badge text-bg-danger">
                             Needs repair
                         </span>
@@ -320,7 +320,7 @@
                 <templates>
                     <div t-name="activity-box">
                         <field name="name" class="fw-bold"/>
-                        <field name="partner_id" class="d-block text-muted"/>
+                        <field name="partner_id" class="d-block o_dock_claim_hint"/>
                     </div>
                 </templates>
             </activity>

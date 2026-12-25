@@ -16,7 +16,7 @@
                 <div t-if="state.data.exposure" class="row g-3 mb-4">
                     <section class="col-12 col-xl-6" aria-labelledby="o_dock_claim_exposure">
                         <div class="card h-100 p-3 o_dock_claim_exposure">
-                            <h2 id="o_dock_claim_exposure" class="h6 text-muted mb-1">
+                            <h2 id="o_dock_claim_exposure" class="h6 o_dock_claim_hint mb-1">
                                 Money still at stake <span class="fw-normal">(untaxed)</span>
                             </h2>
                             <div class="o_dock_claim_figure" t-out="formatAmount(state.data.exposure.total)"/>
@@ -44,9 +44,9 @@
                                     class="o_dock_claim_result card text-start p-3" t-att-data-card="card.key"
                                     t-on-click="() => this.openCard(card)">
                                 <t t-set="shown" t-value="result(card)"/>
-                                <span class="text-muted" t-out="card.label"/>
+                                <span class="o_dock_claim_hint" t-out="card.label"/>
                                 <span class="o_dock_claim_figure" t-out="shown.figure"/>
-                                <small class="text-muted" t-out="shown.note"/>
+                                <small class="o_dock_claim_hint" t-out="shown.note"/>
                             </button>
                         </div>
                     </section>
@@ -57,7 +57,7 @@
                             class="o_dock_claim_card card text-start p-3" t-att-data-card="card.key"
                             t-att-class="{ 'o_dock_claim_card_alert': isAlert(card), 'o_dock_claim_card_done': !card.count }"
                             t-on-click="() => this.openCard(card)">
-                        <span class="text-muted" t-out="card.label"/>
+                        <span class="o_dock_claim_hint" t-out="card.label"/>
                         <span class="o_dock_claim_figure" t-out="card.count"/>
                         <span t-if="card.amount !== undefined and card.count" class="fw-bold" t-out="formatAmount(card.amount)"/>
                     </button>
@@ -67,7 +67,7 @@
                         <div class="card h-100">
                             <h2 class="card-header h5">
                                 Open claims by age
-                                <small class="text-muted fw-normal ms-1"><t t-out="openClaimCount"/> submitted or approved</small>
+                                <small class="o_dock_claim_hint fw-normal ms-1"><t t-out="openClaimCount"/> submitted or approved</small>
                             </h2>
                             <div class="list-group list-group-flush o_dock_claim_aging">
                                 <button t-foreach="state.data.aging" t-as="bucket" t-key="bucket.key" type="button"
@@ -77,7 +77,7 @@
                                         <span t-out="bucket.label"/>
                                         <span class="text-nowrap">
                                             <strong t-out="bucket.count"/>
-                                            <span t-if="bucket.amount !== undefined" class="text-muted ms-2"
+                                            <span t-if="bucket.amount !== undefined" class="o_dock_claim_hint ms-2"
                                                   t-out="formatAmount(bucket.amount)"/>
                                         </span>
                                     </span>
@@ -99,7 +99,7 @@
                                     <span class="badge ms-auto" t-att-class="deadlineClass(claim)"
                                           t-out="deadlineLabel(claim)"/>
                                 </button>
-                                <p t-if="!state.data.deadlines.length" class="text-muted p-3 mb-0">
+                                <p t-if="!state.data.deadlines.length" class="o_dock_claim_hint p-3 mb-0">
                                     No claim is waiting for a decision.
                                 </p>
                             </div>
@@ -116,7 +116,7 @@
                                         <strong class="text-truncate" t-out="supplier.name"/>
                                         <span class="text-nowrap">
                                             <t t-out="formatAmount(supplier.recovered)"/>
-                                            <span class="text-muted"> of <t t-out="formatAmount(supplier.claimed)"/></span>
+                                            <span class="o_dock_claim_hint"> of <t t-out="formatAmount(supplier.claimed)"/></span>
                                         </span>
                                     </div>
                                     <div class="o_dock_claim_bar mt-1" aria-hidden="true"
