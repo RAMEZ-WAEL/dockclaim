@@ -1,7 +1,7 @@
 # Verification
 
-Local runs on 2026-12-24 at revision `574d889`. Later commits change documentation only. Each command creates its own
-disposable database, and logs stay in `.artifacts/`, which is not part of the repository.
+Local runs on 2026-12-25 at revision `1de7698`. Later commits change documentation and one line of the CI workflow. Every
+command creates its own disposable database. The logs stay in `.artifacts/`, which is not part of the repository.
 
 **Environment:** Linux x86-64, 16 threads, 23 GB memory, shared with other work. Docker 29.10.1, Compose 5.8.1, Odoo
 19.0-20261215 (image digest in [docker/Dockerfile](../docker/Dockerfile)), PostgreSQL 16.15, Python 3.12.3, Chromium
@@ -9,52 +9,70 @@ disposable database, and logs stay in `.artifacts/`, which is not part of the re
 
 ## Results
 
-| Command | Result | Log |
-| --- | --- | --- |
-| `make verify` | passed: lint, tests and lifecycle below | `verify-*.log` |
-| `make lint` | 7 of 7 checks passed | `verify-lint.log` |
-| `make test` | 115 tests: 115 passed, 0 failed, 0 errors, 0 skipped, 0 not executed | `verify-test.log` |
-| `make lifecycle` | 4 of 4 checks passed | `verify-lifecycle.log` |
-| `make mutants` | 22 of 22 removed safeguards were caught by a test | |
-| `make bench` | see below | `bench.txt` |
-| `make screenshots` | complete demo script clicked through, no browser error | `media/` |
-| `make package`, then `doctor`, `demo`, `verify`, `stop` from the unpacked ZIP | passed, with its own project name, port and volumes | |
-| GitHub Actions workflow | **not run on GitHub.** Checked with actionlint, and its commands were run locally | |
+| Command | Result |
+| --- | --- |
+| `make verify` | Passed: the next three lines |
+| `make lint` | 7 of 7 checks |
+| `make test` | 190 tests: 190 passed, 0 failed, 0 errors, 0 skipped |
+| `make lifecycle` | 4 of 4 checks: seeding twice, update, uninstall, translation template |
+| `make mutants` | 42 of 42 removed safeguards were caught by a test |
+| `make upgrade` | Passed: 19.0.1.0.0 with its demo data to 19.0.2.0.0, no warning, no existing value changed |
+| `make a11y` | Passed: no serious or critical finding in DockClaim's own elements, every card works with the keyboard |
+| `make bench` | Three volumes, see [benchmarks.md](benchmarks.md) |
+| `make screenshots` | The complete demo script and all screens of this documentation, no browser error |
+| `make package`, then `doctor`, `demo`, `verify` and `stop` from the unpacked ZIP | Passed, with its own project name, port and volumes |
+| GitHub Actions | **Not run on GitHub**, because nothing was published. See below |
 
-The test command fails on an error, a failed assertion, or when the number of executed tests differs from the number of
-tests in the source.
+`make test` fails on an error, a failed assertion, a skipped test, a warning of the addon, or when the number of executed
+tests differs from the number of tests in the source.
 
 ## Acceptance checks
 
-| Check | Result | Evidence |
-| --- | --- | --- |
-| Installation | PASS | `make lifecycle`: install without demo data, separate seed, second seed changes nothing, module update keeps the data, uninstall keeps native documents. Restart: claims, orders, bills and transfers were identical before and after `make stop` and `make demo` |
-| Business logic | PASS | `test_workflow.py`, `test_loss.py`: success, rejection, correction, limits, invalid transitions, cancellation |
-| Native integration | PASS | `test_settlement.py`, `test_receipt_steps.py`: links, quantities, states and amounts of returns and credit notes |
-| Authorization | PASS | `test_access.py`, `test_multi_company.py`: every role, direct calls and writes, ordinary employee, mixed companies |
-| Reliability | PASS | `test_concurrency.py`: committed transactions in competition. `test_workflow.py`: injected failure leaves nothing behind |
-| User interface | PASS | `test_ui.py`: success, blocked approval and denied access in Chromium, one tour at phone width |
-| Reporting | PASS | `test_overview.py` reconciles every card with its records. `test_report.py` renders the PDF and checks access. The sample was inspected by eye |
-| Quality | PASS | `make lint`, a query-count test in `test_performance.py`, no warning or error in the demo server log after a restart |
-| Hosted CI | NOT RUN | Nothing was published |
-
-## Speed
-
-100,020 purchase order lines, 135,051 bill lines and 120,024 stock moves, created by copying the demo data. 1,007 of the
-lines are short. Median of five runs, on the machine above.
-
-| Operation | Time |
+| Check | Evidence |
 | --- | --- |
-| All shortages, balances calculated for every line | 3,013 ms |
-| All shortages, as shipped | **141 ms** |
-| All shortages, as shipped but with PostgreSQL's JIT on | 1,951 ms |
-| Complete overview | 146 ms |
-| Complete quantity check of one claim | 12 ms |
+| Quantities and money | `TestReferenceCase` follows 100 billed, 90 received, 5 damaged through every document and the ledger. `test_scenarios.py` covers units of measure, currencies, discounts, taxes, surplus and several receipts and bills |
+| Payments | `test_payments.py`: one bill, several, instalments, early payment discount, later matching, payments without a bill |
+| Replacement goods | `test_replacement.py`, `test_receipt_steps.py` |
+| Native documents | `test_settlement.py`: whatever happens later to a return or a credit note |
+| Transactions | `test_concurrency.py`: 16 tests with committed transactions in competition, a killed connection, and failures after the return and after the credit note |
+| Authorization | `test_access.py`, `test_multi_company.py`: every role, direct calls, forged values, mixed companies |
+| Reports | `test_report.py`, `test_statements.py`: figures, access, long names, many pages. The samples were inspected by eye |
+| Overview | `test_overview.py` compares every figure with the records it opens |
+| User interface | `test_ui.py`: tours in Chromium, one at phone width |
 
-The result needs both the prefilter and `jit=off`, which is set in the Compose files. Another database server needs the
-same setting.
+## Accessibility
 
-## Seen once
+axe-core 4.14.1 scanned 8 screens as 3 roles at 2 sizes against WCAG 2.2 A and AA. It first found grey text with a contrast
+of 4.3 instead of 4.5, which is fixed. What remains in DockClaim's screens is minor and comes from Odoo's cards and list
+headers. Odoo's own navigation bar, chatter and lists have serious findings that an addon cannot fix. No screen reader was
+used, and no person with a disability tested it.
 
-In one earlier run on a heavily loaded machine, the phone tour stopped because Chromium did not answer within ten seconds,
-before the tour had begun. It did not happen again in later runs. The cause was not proven.
+## GitHub Actions
+
+The workflow ran locally with [act](https://github.com/nektos/act), directly on this machine and not in GitHub's image. The
+jobs `lint`, `test` and `lifecycle` completed their `make` steps. The job `mutants` was not run that way. Two things came out:
+
+- The logs would never have been uploaded, because the action skips hidden folders. Fixed.
+- After that the action found the files, but act's own storage could not receive them. **The upload is therefore not
+  verified.**
+
+## The phone tour that failed once
+
+In a run of the last release, the phone tour stopped before it had begun: Chromium did not answer within the ten seconds
+Odoo allows.
+
+| Experiment | Result |
+| --- | --- |
+| 32 runs with 16, 2, 1 and half a processor | All passed, but the critical step sometimes took 6 to 8 instead of 0.6 seconds |
+| 2 runs with 20 disk writes per second for the container | **Both failed with the same message at the same step** |
+| 12 runs with 16 and 1 processors after the change | All passed |
+
+So the tour itself is fine, and a slow disk is enough to cause the failure. The test containers now keep Chromium's profile
+in memory, and no time limit was raised. The experiment with the slow disk was not repeated after the change, because the
+limit slowed down the whole machine. That the change prevents the failure is therefore likely, but not proven.
+
+## Not covered
+
+- Odoo Enterprise. Payments without a journal entry were tested by preparing a payment in that state.
+- Real users, real suppliers, a production database, and more than two transactions at the same time.
+- Databases on a cold disk.
