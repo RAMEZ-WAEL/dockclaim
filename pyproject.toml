@@ -20,7 +20,8 @@ ignore = [
 "__manifest__.py" = ["B018"]
 "demo/seed.py" = ["F821", "T201", "PLR0915", "C901"] # "env" is provided by odoo shell
 "scripts/*" = ["T201"]
-"scripts/ci/bench.py" = ["F821"]
+"scripts/ci/bench.py" = ["F821"] # "env" is provided by odoo shell
+"scripts/ci/upgrade_figures.py" = ["F821"]
 "**/tests/*" = ["C901"]
 
 [tool.ruff.lint.isort]

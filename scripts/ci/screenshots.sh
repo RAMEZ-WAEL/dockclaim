@@ -3,20 +3,11 @@
 set -euo pipefail
 # shellcheck source=scripts/ci/common.sh
 . "$(dirname "$0")/common.sh"
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-DB=dockclaim_screenshots
-export DEMO_PASSWORD=screenshots MEDIA=/artifacts/media BASE_URL=http://localhost:8069
+export MEDIA=/artifacts/media
 
 rm -rf "$MEDIA"
 mkdir -p "$MEDIA"
-fresh_database "$DB"
-run_odoo -d "$DB" -i dock_claim --without-demo=True --stop-after-init --log-level=error
-odoo_shell -d "$DB" < "$ROOT/demo/seed.py"
-
-run_odoo -d "$DB" --max-cron-threads=0 --log-level=warn &
-server=$!
-trap 'kill "$server"' EXIT
-curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors "$BASE_URL/web/health" >/dev/null
+start_seeded_server dockclaim_screenshots
 
 python3 -u "$ROOT/scripts/ci/screenshots.py"
 

@@ -18,9 +18,10 @@ TEMPLATE = "dockclaim_test"
 ARTIFACTS = pathlib.Path("/artifacts")
 # Balanced by duration. Browser and PDF tests stay together: the first of them builds the web assets.
 GROUPS = [
-    ["TestUi", "TestUiPhone", "TestClaimNotice", "TestReportAccess"],
-    ["TestWorkflow", "TestOverview"],
-    ["TestSettlement", "TestPerformance"],
+    ["TestUi", "TestUiPhone", "TestClaimNotice", "TestReportAccess", "TestStatementLayout"],
+    ["TestWorkflow", "TestOverview", "TestStatements"],
+    ["TestSettlement", "TestPerformance", "TestPayments", "TestReplacement"],
+    ["TestScenarios", "TestReferenceCase", "TestTrackedGoods", "TestDaysToSettle", "TestConcurrency"],
 ]
 
 
