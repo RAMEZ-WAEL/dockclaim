@@ -24,7 +24,7 @@ VOLUMES = sorted({int(lines) for lines in os.environ["BENCH_LINES"].split()})
 ARTIFACTS = pathlib.Path("/artifacts")
 RUNS = 7
 ENOUGH_MS = 6000  # after this much time three runs have to do
-MEMORY_FOR_LARGE_GB = 3  # below this, volumes above 100,000 lines are left out
+MEMORY_FOR_LARGE_GB = 6  # below this, volumes above 100,000 lines are left out
 MB = 1024 * 1024
 
 # Parents first. In copies, every foreign key between these tables points to the copy of the same round.
@@ -358,8 +358,7 @@ def environment():
 METHOD = f"""\
 Every figure is the median of 3 to {RUNS} runs after one another in one Odoo process, max is the slowest of them. Before
 each run the ORM record cache is emptied. The registry caches are emptied before the first run only, which is why the
-first run is often the slowest. The caches of PostgreSQL and of the operating system are warm: the data was written and
-analyzed just before. Reading from a cold disk was not measured. Queries: SQL statements of the last run. Business steps
+first run is often the slowest. The database is in memory, so reading from a disk was not measured. Queries: SQL statements of the last run. Business steps
 run as the clerk or the approver on an order with 5 lines that went through the native buttons, include the flush and
 the chatter, and are rolled back. The volume consists of copies of the demo documents, 1 round in 50 with its problems
 and claims."""

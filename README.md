@@ -9,7 +9,7 @@ note, but nothing connects them, so the bill is easily paid in full. With DockCl
 receipt, a buyer approves it, and Odoo creates the return and the credit note together. 5 units go back, 15 are credited,
 and until then the disputed part of the bill cannot be paid.
 
-**In one minute:** [the film](docs/img/main-flow.mp4) · [the case study](docs/case-study.md) ·
+**Short on time?** [The film, 90 seconds](docs/img/main-flow.mp4) · [the case study](docs/case-study.md) ·
 [what the tests prove](docs/verification.md)
 
 ## Quick start

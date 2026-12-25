@@ -112,6 +112,9 @@ def expect_status(page, name):
 
 
 def shot(page, name):
+    # Away from every element, so that no tooltip covers the screen.
+    page.mouse.move(1, page.viewport_size["height"] - 1)
+    page.wait_for_timeout(300)
     # The caption belongs to the film. A picture shows the product as it is.
     page.screenshot(path=MEDIA / f"{name}.png", style="#film-caption { display: none }")
     print(f"{name}.png")

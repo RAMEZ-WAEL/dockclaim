@@ -60,15 +60,14 @@ class DockClaim(models.Model):
     def _exposure_statement(self, company):
         """The figures of the overview for one company, and the open claims behind them, by supplier and age."""
         claims = self.with_company(company).with_context(allowed_company_ids=company.ids)
-        overview = claims.get_overview()
+        exposure = claims._overview_exposure(claims._overview_exposure_card(with_amount=True))
+        aging = claims._overview_aging(with_amount=True)
         rows = {}
-        for index, bucket in enumerate(overview["aging"]):
+        for index, bucket in enumerate(aging):
             for supplier, count, amount in claims._read_group(
                 bucket["domain"], ["partner_id"], ["__count", "amount_disputed:sum"]
             ):
-                row = rows.setdefault(
-                    supplier, {"supplier": supplier, "count": 0, "amounts": [0.0] * len(overview["aging"])}
-                )
+                row = rows.setdefault(supplier, {"supplier": supplier, "count": 0, "amounts": [0.0] * len(aging)})
                 row["count"] += count
                 row["amounts"][index] += amount
         for row in rows.values():
@@ -77,8 +76,8 @@ class DockClaim(models.Model):
         return {
             "company": company,
             "currency": company.currency_id,
-            "exposure": overview["exposure"],
-            "aging": overview["aging"],
+            "exposure": exposure,
+            "aging": aging,
             "suppliers": sorted(rows.values(), key=lambda row: -row["total"]),
             "claims": open_claims,
             "today": fields.Date.context_today(claims),
