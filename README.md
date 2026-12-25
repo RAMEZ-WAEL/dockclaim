@@ -14,8 +14,6 @@ and until then the disputed part of the bill cannot be paid.
 **Short on time?** [The film above in full size](docs/img/main-flow.mp4) · [the case study](docs/case-study.md) ·
 [what the tests prove](docs/verification.md)
 
-![Overview with the money at risk, open decisions and recovered value](docs/img/overview.png)
-
 ## Quick start
 
 You need Linux with Docker, the Compose plugin and about 10 GB of free disk space.
