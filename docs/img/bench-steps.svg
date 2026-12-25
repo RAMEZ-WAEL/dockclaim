@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 392" width="760" role="img" aria-labelledby="title description">
+<title id="title">Work on one claim</title>
+<desc id="description">Median at 10000 / 100000 / 500000 order lines. Claim notice, PDF: 2.3 s, 3.0 s, 2.2 s; Approve: 558 ms, 662 ms, 842 ms; Create: 35 ms, 34 ms, 38 ms; Submit: 96 ms, 101 ms, 102 ms; Quantity guard: 30 ms, 30 ms, 23 ms</desc>
+<style>
+  text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #57606a }
+  .title { font-size: 16px; font-weight: 600; fill: #1f2328 }
+  .label { font-weight: 600; fill: #1f2328 }
+  .grid { stroke: #d0d7de; stroke-width: 1 }
+  .line { fill: none; stroke-width: 2.5; stroke-linejoin: round }
+  .s0 { stroke: #257de0 } .d0 { fill: #257de0 }
+  .s1 { stroke: #f47230 } .d1 { fill: #f47230 }
+  .s2 { stroke: #00b894 } .d2 { fill: #00b894 }
+  .s3 { stroke: #f2a600 } .d3 { fill: #f2a600 }
+  .s4 { stroke: #ee7fac } .d4 { fill: #ee7fac }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #9198a1 }
+    .title, .label { fill: #f0f6fc }
+    .grid { stroke: #3d444d }
+    .s0 { stroke: #338ced } .d0 { fill: #338ced }
+    .s1 { stroke: #e76624 } .d1 { fill: #e76624 }
+    .s2 { stroke: #00a888 } .d2 { fill: #00a888 }
+    .s3 { stroke: #d28e05 } .d3 { fill: #d28e05 }
+    .s4 { stroke: #e24d8b } .d4 { fill: #e24d8b }
+  }
+</style>
+<text class="title" x="0" y="18">Work on one claim</text>
+<text x="0" y="40">Median time by number of purchase order lines, both scales logarithmic</text>
+<path class="grid" d="M60 346.0H510"/>
+<text x="52" y="350.0" text-anchor="end">10 ms</text>
+<path class="grid" d="M60 256.0H510"/>
+<text x="52" y="260.0" text-anchor="end">100 ms</text>
+<path class="grid" d="M60 166.0H510"/>
+<text x="52" y="170.0" text-anchor="end">1.0 s</text>
+<path class="grid" d="M60 76.0H510"/>
+<text x="52" y="80.0" text-anchor="end">10 s</text>
+<text x="60.0" y="368" text-anchor="middle">10,000 lines</text>
+<text x="324.9" y="368" text-anchor="middle">100,000 lines</text>
+<text x="510.0" y="368" text-anchor="middle">500,000 lines</text>
+<polyline class="line s0" points="60.0,134.2 324.9,123.1 510.0,134.7"/>
+<circle class="d0" cx="60.0" cy="134.2" r="4"/>
+<circle class="d0" cx="324.9" cy="123.1" r="4"/>
+<circle class="d0" cx="510.0" cy="134.7" r="4"/>
+<circle class="d0" cx="528" cy="134.7" r="4"/><text class="label" x="538" y="138.7">Claim notice, PDF<tspan dx="6" font-weight="400">2.2 s</tspan></text>
+<polyline class="line s1" points="60.0,188.8 324.9,182.1 510.0,172.7"/>
+<circle class="d1" cx="60.0" cy="188.8" r="4"/>
+<circle class="d1" cx="324.9" cy="182.1" r="4"/>
+<circle class="d1" cx="510.0" cy="172.7" r="4"/>
+<circle class="d1" cx="528" cy="172.7" r="4"/><text class="label" x="538" y="176.7">Approve<tspan dx="6" font-weight="400">842 ms</tspan></text>
+<polyline class="line s2" points="60.0,297.1 324.9,297.7 510.0,293.3"/>
+<circle class="d2" cx="60.0" cy="297.1" r="4"/>
+<circle class="d2" cx="324.9" cy="297.7" r="4"/>
+<circle class="d2" cx="510.0" cy="293.3" r="4"/>
+<circle class="d2" cx="528" cy="293.3" r="4"/><text class="label" x="538" y="297.3">Create<tspan dx="6" font-weight="400">38 ms</tspan></text>
+<polyline class="line s3" points="60.0,257.6 324.9,255.6 510.0,255.3"/>
+<circle class="d3" cx="60.0" cy="257.6" r="4"/>
+<circle class="d3" cx="324.9" cy="255.6" r="4"/>
+<circle class="d3" cx="510.0" cy="255.3" r="4"/>
+<circle class="d3" cx="528" cy="255.3" r="4"/><text class="label" x="538" y="259.3">Submit<tspan dx="6" font-weight="400">102 ms</tspan></text>
+<polyline class="line s4" points="60.0,302.8 324.9,303.3 510.0,313.1"/>
+<circle class="d4" cx="60.0" cy="302.8" r="4"/>
+<circle class="d4" cx="324.9" cy="303.3" r="4"/>
+<circle class="d4" cx="510.0" cy="313.1" r="4"/>
+<circle class="d4" cx="528" cy="313.1" r="4"/><text class="label" x="538" y="317.1">Quantity guard<tspan dx="6" font-weight="400">23 ms</tspan></text>
+</svg>

@@ -358,10 +358,10 @@ def environment():
 METHOD = f"""\
 Every figure is the median of 3 to {RUNS} runs after one another in one Odoo process, max is the slowest of them. Before
 each run the ORM record cache is emptied. The registry caches are emptied before the first run only, which is why the
-first run is often the slowest. The database is in memory, so reading from a disk was not measured. Queries: SQL statements of the last run. Business steps
-run as the clerk or the approver on an order with 5 lines that went through the native buttons, include the flush and
-the chatter, and are rolled back. The volume consists of copies of the demo documents, 1 round in 50 with its problems
-and claims."""
+first run is often the slowest. The database is in memory, so reading from a disk was not measured. Queries: SQL
+statements of the last run. Business steps run as the clerk or the approver on an order with 5 lines that went through
+the native buttons, include the flush and the chatter, and are rolled back. The volume consists of copies of the demo
+documents, 1 round in 50 with its problems and claims."""
 
 
 def table_text(document):

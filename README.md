@@ -78,7 +78,9 @@ money back. The [case study](docs/case-study.md#what-standard-odoo-gives-and-wha
 ```sh
 make verify    # static checks, tests, and install / update / uninstall, in parallel
 make mutants   # removes safeguards one by one and expects a test to fail
-make bench     # times the balance query on about 100,000 order lines
+make a11y      # scans every screen as every role with axe-core, and uses the overview by keyboard
+make upgrade   # installs an older release with data, updates it, compares every record (ZIP=<package>)
+make bench     # times lists, approvals and reports with up to 500,000 order lines
 make screenshots  # clicks through the demo script in a fresh stack and takes the pictures
 make package      # builds and inspects the source ZIP from the last commit
 ```
@@ -117,8 +119,9 @@ The results of the last run are in [docs/verification.md](docs/verification.md).
 - With receipts in two or three steps, returns leave from where the goods are. A shortage found in a later step needs the
   receipt to be corrected first.
 - Deadlines count in UTC days.
-- The speed was measured on synthetic data on one machine. PostgreSQL's JIT is off in the Compose files. With JIT on, the
-  shortage list is much slower at that volume.
+- The speed was measured on synthetic data on one machine, with the database in memory. PostgreSQL's JIT is off in the
+  Compose files. With JIT on, the shortage list is several times slower.
+- DockClaim's own screens were scanned for accessibility. Odoo's navigation, chatter and lists have findings of their own.
 - The GitHub Actions workflow was checked with actionlint, and its commands were run locally. It has not run on GitHub.
 
 ## License

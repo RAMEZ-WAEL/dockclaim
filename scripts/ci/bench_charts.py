@@ -17,23 +17,27 @@ WIDTH = 760
 LEFT, RIGHT = 60, 250  # the labels of the lines need the space on the right
 TOP, PLOT_HEIGHT, BOTTOM = 76, 270, 46
 LABEL_GAP = 17
-# Colours for both themes of GitHub. The picture itself is transparent.
+# Colours for both themes of GitHub, in an order that color-blind readers can tell apart. The picture is transparent.
 STYLE = """
   text { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #57606a }
   .title { font-size: 16px; font-weight: 600; fill: #1f2328 }
   .label { font-weight: 600; fill: #1f2328 }
   .grid { stroke: #d0d7de; stroke-width: 1 }
   .line { fill: none; stroke-width: 2.5; stroke-linejoin: round }
-  .s0 { stroke: #0969da } .s1 { stroke: #1a7f37 } .s2 { stroke: #bc4c00 } .s3 { stroke: #8250df }
-  .s4 { stroke: #57606a }
-  .d0 { fill: #0969da } .d1 { fill: #1a7f37 } .d2 { fill: #bc4c00 } .d3 { fill: #8250df } .d4 { fill: #57606a }
+  .s0 { stroke: #257de0 } .d0 { fill: #257de0 }
+  .s1 { stroke: #f47230 } .d1 { fill: #f47230 }
+  .s2 { stroke: #00b894 } .d2 { fill: #00b894 }
+  .s3 { stroke: #f2a600 } .d3 { fill: #f2a600 }
+  .s4 { stroke: #ee7fac } .d4 { fill: #ee7fac }
   @media (prefers-color-scheme: dark) {
     text { fill: #9198a1 }
     .title, .label { fill: #f0f6fc }
     .grid { stroke: #3d444d }
-    .s0 { stroke: #58a6ff } .s1 { stroke: #3fb950 } .s2 { stroke: #f0883e } .s3 { stroke: #bc8cff }
-    .s4 { stroke: #9198a1 }
-    .d0 { fill: #58a6ff } .d1 { fill: #3fb950 } .d2 { fill: #f0883e } .d3 { fill: #bc8cff } .d4 { fill: #9198a1 }
+    .s0 { stroke: #338ced } .d0 { fill: #338ced }
+    .s1 { stroke: #e76624 } .d1 { fill: #e76624 }
+    .s2 { stroke: #00a888 } .d2 { fill: #00a888 }
+    .s3 { stroke: #d28e05 } .d3 { fill: #d28e05 }
+    .s4 { stroke: #e24d8b } .d4 { fill: #e24d8b }
   }
 """
 # File name, title, and the measurements with their short labels.
@@ -118,8 +122,9 @@ def draw(title, volumes, series, note):
         parts.append(f'<polyline class="line s{index}" points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in points)}"/>')
         parts += [f'<circle class="d{index}" cx="{a:.1f}" cy="{b:.1f}" r="4"/>' for a, b in points]
         parts.append(
-            f'<text class="label" x="{WIDTH - RIGHT + 14}" y="{labels[index] + 4:.1f}">{escape(label)}'
-            f'<tspan class="d{index}" dx="6">{duration(medians[-1])}</tspan></text>'
+            f'<circle class="d{index}" cx="{WIDTH - RIGHT + 18}" cy="{labels[index]:.1f}" r="4"/>'
+            f'<text class="label" x="{WIDTH - RIGHT + 28}" y="{labels[index] + 4:.1f}">{escape(label)}'
+            f'<tspan dx="6" font-weight="400">{duration(medians[-1])}</tspan></text>'
         )
     return "\n".join([*parts, "</svg>"]) + "\n"
 

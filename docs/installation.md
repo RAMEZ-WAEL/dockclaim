@@ -54,7 +54,7 @@ ordinary Odoo documents. The payment hold ends.
 | Odoo does not become healthy | `make logs` shows the server log |
 | The PDF has no layout | wkhtmltopdf loads the styles from `web.base.url`. The server has to reach that address itself. If not, set the system parameter `report.url` |
 | The shortage list is slow | Check `SHOW jit;` in PostgreSQL, it should be `off` |
-| A browser test stops before its first step with a DevTools timeout | Chromium got no processor time within Odoo's fixed ten seconds. Use fewer parallel groups: `WORKERS=2 make test` |
+| A browser test stops before its first step with a DevTools timeout | The machine was too busy to answer within Odoo's fixed ten seconds, mostly because of its disk. Run it again, or with fewer parallel groups: `WORKERS=2 make test` |
 | You want a fresh demo | `make clean`, then `make demo` |
 
 ## Messages of DockClaim
