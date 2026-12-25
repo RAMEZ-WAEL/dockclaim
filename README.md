@@ -89,7 +89,8 @@ make screenshots  # clicks through the demo script in a fresh stack and takes th
 make package      # builds and inspects the source ZIP from the last commit
 ```
 
-The results of the last run are in [docs/verification.md](docs/verification.md). The most telling tests:
+196 tests run on every push, and 45 of 45 removed safeguards are caught by a test. The results are in
+[docs/verification.md](docs/verification.md). The most telling tests:
 
 - [test_concurrency.py](addons/dock_claim/tests/test_concurrency.py): two committed PostgreSQL transactions compete
 - [test_access.py](addons/dock_claim/tests/test_access.py): direct calls, forged values and context keys, per role
@@ -126,7 +127,6 @@ The results of the last run are in [docs/verification.md](docs/verification.md).
 - The speed was measured on synthetic data on one machine, with the database in memory. PostgreSQL's JIT is off in the
   Compose files. With JIT on, the shortage list is several times slower.
 - DockClaim's own screens were scanned for accessibility. Odoo's navigation, chatter and lists have findings of their own.
-- The GitHub Actions workflow was checked with actionlint, and its commands were run locally. It has not run on GitHub.
 
 ## How this was built
 

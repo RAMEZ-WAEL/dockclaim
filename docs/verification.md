@@ -1,9 +1,13 @@
 # Verification
 
-Local runs on 2026-12-25 at revision `1de7698`. After that the addon and its tests did not change, only documentation,
-`make demo`, one line of the CI workflow and where the test containers keep their files (see below). Every command creates its own disposable database. The logs stay in `.artifacts/`, which is not part of the repository.
+Release 19.0.2.0.1. The four CI jobs ran on GitHub on 2026-12-25 and passed. They repeat on every push, see
+[Actions](https://github.com/RAMEZ-WAEL/dockclaim/actions). The checks marked *local* need more time or an older package.
+They ran on 2026-12-25 with 19.0.2.0.0, before the four fixes in the [changelog](../CHANGELOG.md), and were not repeated.
+Every command creates its own disposable database.
 
-**Environment:** Linux x86-64, 16 threads, 23 GB memory, shared with other work. Docker 29.10.1, Compose 5.8.1, Odoo
+**GitHub:** `ubuntu-24.04`, 2 CPUs.
+
+**Local:** Linux x86-64, 16 threads, 23 GB memory, shared with other work. Docker 29.10.1, Compose 5.8.1, Odoo
 19.0-20261215 (image digest in [docker/Dockerfile](../docker/Dockerfile)), PostgreSQL 16.15, Python 3.12.3, Chromium
 131.0.6778.33, wkhtmltopdf 0.12.6.1.
 
@@ -11,17 +15,15 @@ Local runs on 2026-12-25 at revision `1de7698`. After that the addon and its tes
 
 | Command | Result |
 | --- | --- |
-| `make verify` | Passed: the next three lines |
-| `make lint` | 7 of 7 checks |
-| `make test` | 190 tests: 190 passed, 0 failed, 0 errors, 0 skipped |
-| `make lifecycle` | 4 of 4 checks: seeding twice, update, uninstall, translation template |
-| `make mutants` | 42 of 42 removed safeguards were caught by a test |
-| `make upgrade` | Passed: 19.0.1.0.0 with its demo data to 19.0.2.0.0, no warning, no existing value changed |
-| `make a11y` | Passed: no serious or critical finding in DockClaim's own elements, every card works with the keyboard |
-| `make bench` | Three volumes, see [benchmarks.md](benchmarks.md) |
-| `make screenshots` | The complete demo script and all screens of this documentation, no browser error |
-| `make package`, then the documented steps from the unpacked ZIP | The rehearsals found two problems, see below. The result for the final ZIP cannot be inside it and is kept next to it |
-| GitHub Actions | **Not run on GitHub**, because nothing was published. See below |
+| `make lint` | GitHub: 7 of 7 checks |
+| `make test` | GitHub: 196 tests, 0 failed, 0 errors, 0 skipped |
+| `make lifecycle` | GitHub: 4 of 4 checks: seeding twice, update, uninstall, translation template |
+| `make mutants` | GitHub: 45 of 45 removed safeguards were caught by a test |
+| `make upgrade` | Local: passed: 19.0.1.0.0 with its demo data to 19.0.2.0.0, no warning, no existing value changed |
+| `make a11y` | Local: passed: no serious or critical finding in DockClaim's own elements, every card works with the keyboard |
+| `make bench` | Local: three volumes, see [benchmarks.md](benchmarks.md) |
+| `make screenshots` | Local: the complete demo script and all screens of this documentation, no browser error |
+| `make package`, then the documented steps from the unpacked ZIP | Local: the rehearsals found two problems, see below. The result for the final ZIP cannot be inside it and is kept next to it |
 
 `make test` fails on an error, a failed assertion, a skipped test, a warning of the addon, or when the number of executed
 tests differs from the number of tests in the source.
@@ -46,15 +48,6 @@ axe-core 4.14.1 scanned 8 screens as 3 roles at 2 sizes against WCAG 2.2 A and A
 of 4.3 instead of 4.5, which is fixed. What remains in DockClaim's screens is minor and comes from Odoo's cards and list
 headers. Odoo's own navigation bar, chatter and lists have serious findings that an addon cannot fix. No screen reader was
 used, and no person with a disability tested it.
-
-## GitHub Actions
-
-The workflow ran locally with [act](https://github.com/nektos/act), directly on this machine and not in GitHub's image. The
-jobs `lint`, `test` and `lifecycle` completed their `make` steps. The job `mutants` was not run that way. Two things came out:
-
-- The logs would never have been uploaded, because the action skips hidden folders. Fixed.
-- After that the action found the files, but act's own storage could not receive them. **The upload is therefore not
-  verified.**
 
 ## The phone tour that failed once
 
