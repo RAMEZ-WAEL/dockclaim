@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261215\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 23:49+0000\n"
-"PO-Revision-Date: 2026-12-24 23:49+0000\n"
+"POT-Creation-Date: 2026-12-25 03:37+0000\n"
+"PO-Revision-Date: 2026-12-25 03:37+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -273,16 +273,16 @@ msgid ""
 msgstr ""
 
 #. module: dock_claim
-#: model_terms:ir.ui.view,arch_db:dock_claim.account_move_view_form
-msgid "<span class=\"o_stat_text\">Supplier Claim</span>"
+#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
+msgid ""
+"<span class=\"o_dock_claim_hint small\">\n"
+"                                    Printed in the claim notice. Files in the chatter stay internal.\n"
+"                                </span>"
 msgstr ""
 
 #. module: dock_claim
-#: model_terms:ir.ui.view,arch_db:dock_claim.dock_claim_view_form
-msgid ""
-"<span class=\"text-muted small\">\n"
-"                                    Printed in the claim notice. Files in the chatter stay internal.\n"
-"                                </span>"
+#: model_terms:ir.ui.view,arch_db:dock_claim.account_move_view_form
+msgid "<span class=\"o_stat_text\">Supplier Claim</span>"
 msgstr ""
 
 #. module: dock_claim
