@@ -1,6 +1,7 @@
 import base64
 import io
 
+from freezegun import freeze_time
 from odoo import Command, fields
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, tagged
@@ -59,8 +60,10 @@ class TestStatements(StatementCommon):
     def test_exposure_statement_shows_the_figures_of_the_overview(self):
         self._approved()
         claims = self.env["dock.claim"].with_user(self.approver)
-        statement = claims._exposure_statement(self.company_a)
-        overview = claims.get_overview()
+        # The filters hold the current time to the second, so both have to be calculated in the same one.
+        with freeze_time(fields.Datetime.now()):
+            statement = claims._exposure_statement(self.company_a)
+            overview = claims.get_overview()
         self.assertEqual(statement["exposure"], overview["exposure"])
         self.assertEqual(statement["aging"], overview["aging"])
         by_age = [sum(column) for column in zip(*(row["amounts"] for row in statement["suppliers"]), strict=True)]
