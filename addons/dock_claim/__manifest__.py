@@ -1,6 +1,6 @@
 {
     "name": "DockClaim: Supplier Claim Recovery",
-    "version": "19.0.2.0.0",
+    "version": "19.0.2.0.1",
     "category": "Supply Chain/Purchase",
     "summary": "Recover money billed for goods that arrived short, damaged or wrong",
     "author": "Ramez Wael",

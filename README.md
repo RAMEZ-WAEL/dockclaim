@@ -1,16 +1,20 @@
 # DockClaim
 
+[![CI](https://github.com/RAMEZ-WAEL/dockclaim/actions/workflows/ci.yml/badge.svg)](https://github.com/RAMEZ-WAEL/dockclaim/actions/workflows/ci.yml)
+
 **An Odoo 19 addon that gets money back for goods a supplier billed but delivered short, damaged or wrong.**
 
-![Overview with the money at risk, open decisions and recovered value](docs/img/overview.png)
+![From the missing goods to the settled claim, as clerk, buyer and accountant](docs/img/main-flow.gif)
 
 A supplier bills 100 units. The dock counts 90, and 5 of them are broken. Odoo has a receipt, a return and a vendor credit
 note, but nothing connects them, so the bill is easily paid in full. With DockClaim the dock clerk raises a claim on the
 receipt, a buyer approves it, and Odoo creates the return and the credit note together. 5 units go back, 15 are credited,
 and until then the disputed part of the bill cannot be paid.
 
-**Short on time?** [The film, 90 seconds](docs/img/main-flow.mp4) · [the case study](docs/case-study.md) ·
+**Short on time?** [The film above in full size](docs/img/main-flow.mp4) · [the case study](docs/case-study.md) ·
 [what the tests prove](docs/verification.md)
+
+![Overview with the money at risk, open decisions and recovered value](docs/img/overview.png)
 
 ## Quick start
 
@@ -105,7 +109,7 @@ The results of the last run are in [docs/verification.md](docs/verification.md).
 | [Benchmarks](docs/benchmarks.md) | Speed, queries and memory at three data volumes |
 | [Installation](docs/installation.md) | Demo, own Odoo, update, uninstall, troubleshooting |
 | [Verification](docs/verification.md) | Results of the last complete run |
-| [Selection](docs/selection.md) | Market sample, compared ideas, existing modules |
+| [Selection](docs/selection.md) | Compared ideas and existing modules |
 | Sample PDFs | [Claim notice](docs/sample-claim-notice.pdf), [settlement](docs/sample-claim-settlement.pdf), [exposure and aging](docs/sample-exposure.pdf) |
 | [Changelog](CHANGELOG.md) | What changed between the releases |
 
@@ -124,8 +128,15 @@ The results of the last run are in [docs/verification.md](docs/verification.md).
 - DockClaim's own screens were scanned for accessibility. Odoo's navigation, chatter and lists have findings of their own.
 - The GitHub Actions workflow was checked with actionlint, and its commands were run locally. It has not run on GitHub.
 
-## License
+## How this was built
 
-All rights reserved. The images are built from the official `odoo` and `postgres` images; Odoo, its
-libraries and the test tools keep their own licenses and are not part of this repository.
+used in production.
 
+The design decisions, the measurements and the checks are written down in [docs](docs/), so you can judge the result
+yourself.
+
+## Copyright
+
+Copyright (c) 2026 Ramez Wael. All rights reserved. The code is published for viewing as a portfolio project. The images
+are built from the official `odoo` and `postgres` images; Odoo, its libraries and the test tools keep their own licenses
+and are not part of this repository.

@@ -52,6 +52,7 @@ Finding these taught more than the features did.
 | A claim with missing *and* damaged units of one product could not get its replacement: Odoo merged the two transfer lines into one | The first test of replacement goods. The same bug was already in the released version, for damaged and wrong units of one product | `test_two_problems_of_one_product_stay_apart` |
 | An accountant got an access error on every claim as soon as serial numbers were enabled | Clicking through the demo as every role. All automated tests were green | `test_every_role_can_open_and_print_a_claim_with_serial_numbers` |
 | Removing the revision number, the core of ADR 1, broke no test any more: the new lock on the bill also covered the tested cases | The mutation check | `test_two_approvers_accept_the_same_loss`. Accepting a loss touches no bill, so only the revision protects it |
+| A supplier corrected the price on a bill that was already disputed. The hold stayed at the old amount, and the payment wizard offered 33.00 too much | A last review before publishing, by asking what can change *after* a claim is submitted. 190 tests were green | `test_a_corrected_bill_price_moves_the_hold` |
 | Summing the disputed amount from the cached rows of a bill instead of the database counted every row twice | Nine tests, within a minute of the change. It never left my machine | `test_disputed_amount_cannot_be_paid` |
 
 ## What I would do next
@@ -63,5 +64,4 @@ Finding these taught more than the features did.
 
 ## How it was made
 
-under my direction. It has no customers and has not saved anybody money. All companies, people and figures in the demo are
 invented.

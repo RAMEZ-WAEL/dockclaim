@@ -2,52 +2,6 @@
 
 All links were opened on 2026-12-24 unless noted. Listings disappear, so treat them as evidence of that day.
 
-## What employers ask for
-
-I read 12 job pages from 11 employers: remote and office roles in the United States and Canada, the United Kingdom,
-Hungary, Egypt, India and Vietnam. This is a small sample of pages that were easy to reach. It shows recurring themes,
-not market statistics.
-
-| Skill named in the description | Pages (of 12) |
-| --- | --- |
-| Python | 12 |
-| PostgreSQL or SQL | 12 |
-| JavaScript | 9 |
-| APIs or integrations | 9 |
-| ORM | 8 |
-| XML | 8 |
-| OWL | 7 |
-| Git | 7 |
-| Docker, Linux or deployment | 7 |
-| Accounting, inventory or purchase knowledge | 6 |
-| QWeb | 5 |
-| Access rights or security | 4 |
-| Performance | 4 |
-| Code review | 4 |
-| Migration or upgrade | 4 |
-| Automated tests | 3 |
-
-The counts are keyword matches in the job descriptions. The conclusion I drew: almost everyone asks for Python, SQL and
-the ORM, but only some ask for access rights, performance and tests. Showing those three well is a way to stand out.
-
-<details>
-<summary>Listings</summary>
-
-- [Tekgenio, junior, India](https://freehire.me/jobs/junior-odoo-developer-tekgenio-tc5tlkwe) (closed)
-- [Octura Solutions, junior, remote US/Canada](https://freehire.me/jobs/junior-odoo-developer-octura-solutions-woxzjbtz)
-  and [a second opening](https://freehire.me/jobs/junior-odoo-developer-remote-mentored-to-senior-in-2-3y-octura-solutions-bijkpo7n)
-- [Smart Technology Solutions, Cairo](https://freehire.me/jobs/odoo-developer-smart-technology-solutions-diplcbjn)
-- [Eclipse IT Recruitment, Manchester](https://freehire.me/jobs/odoo-developer-python-owl-hybrid-remote-eclipse-it-recruitment-kb3rp2wi)
-- [Sonha Corp, Hanoi](https://freehire.me/jobs/odoo-developer-python-sql-mysql-postgresql-sonha-corp-by3ngp4l)
-- [Services4 IT, Hungary](https://freehire.me/jobs/odoo-fejleszto-services4-it-kft-3cfi7s6z)
-- [DI, Vietnam](https://freehire.me/jobs/odoo-developer-python-javascript-html-css-sql-ai-di-wzhp6hyw)
-- [Meme 3D, Vietnam](https://freehire.me/jobs/erp-developer-odoo-python-api-postgresql-cong-ty-tnhh-meme-3d-2ufrrkpo)
-- [Modern Printing Press Stationery](https://freehire.me/jobs/odoo-developer-modern-printing-press-stationery-l-l-c-gklqcnc4)
-- [Remotive listing, remote India](https://remotive.com/remote/jobs/software-development/odoo-developer-6694071)
-- [Techspawn, Pune](https://techspawn.com/jobs/odoo-developer/)
-
-</details>
-
 ## Three candidate problems
 
 | | Supplier claim recovery | Lot recall control | Sales credit-hold release |
