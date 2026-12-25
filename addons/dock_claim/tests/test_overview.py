@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from odoo import fields
+from odoo import Command, fields
 from odoo.tests import tagged
 
 from odoo.addons.dock_claim.models.dock_claim_exposure import SHORTAGE_DOMAIN
@@ -35,6 +35,18 @@ class TestOverview(DockClaimCommon):
     def _cards(self, user):
         overview = self.env["dock.claim"].with_user(user).get_overview()
         return {card["key"]: card for card in overview["cards"]}, overview
+
+    def test_correction_line_lowers_the_money_at_risk(self):
+        """100 units less a line of -10 are 90 units for 180.00, and 10 missing ones are worth 20.00."""
+        order = self._purchase([(self.bolt, 100, 2.0)])
+        self._receive(order, {self.bolt: 80})
+        bill = self._bill(order, post=False)
+        correction = {"purchase_line_id": order.order_line.id, "product_id": self.bolt.id, "price_unit": 2.0}
+        bill.invoice_line_ids = [Command.create({**correction, "quantity": -10})]
+        bill.action_post()
+        row = self._exposure(order.order_line)
+        self.assertEqual((row.qty_billed, row.shortage_balance), (90, 10))
+        self.assertAlmostEqual(row.exposure_amount, 20.0)
 
     def test_cards_reconcile_with_the_records_they_open(self):
         for user in (self.clerk, self.approver, self.accountant):

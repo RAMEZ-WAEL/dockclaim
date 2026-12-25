@@ -615,7 +615,8 @@ class DockClaim(models.Model):
         self.ensure_one()
         candidates = self.purchase_id.user_id | self.company_id.sudo().dock_claim_approver_id
         return candidates.sudo().filtered(
-            lambda user: user != self.requester_id
+            lambda user: user.active
+            and user != self.requester_id
             and user.has_group(GROUP_APPROVER)
             and self.company_id in user.company_ids
         )[:1]

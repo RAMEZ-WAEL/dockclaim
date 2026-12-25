@@ -52,6 +52,27 @@ MUTANTS = [
         "TestWorkflow.test_goods_arriving_between_submission_and_approval_block_the_credit",
     ),
     (
+        "Hold follows the price of a corrected bill",
+        "models/account_move.py",
+        '        allocations.modified(["quantity"])\n',
+        "",
+        "TestPayments.test_a_corrected_bill_price_moves_the_hold",
+    ),
+    (
+        "Draft credit note follows the price of a corrected bill",
+        "models/account_move.py",
+        "            draft_lines.write(allocation._prepare_credit_note_price_vals())\n",
+        "",
+        "TestPayments.test_a_corrected_bill_price_reaches_the_draft_credit_note",
+    ),
+    (
+        "A settled claim keeps its value",
+        "models/account_move.py",
+        '                    ("is_resolved", "=", False),\n',
+        "",
+        "TestPayments.test_a_settled_claim_keeps_its_value_when_the_bill_changes",
+    ),
+    (
         "Nobody approves their own claim",
         "models/dock_claim.py",
         "if claim.requester_id == self.env.user:",

@@ -68,6 +68,43 @@ class TestPayments(DockClaimCommon):
         with self.assertRefused("under an open supplier claim"):
             self._wizard(self.bill, amount=1.0).action_create_payments()
 
+    def test_a_corrected_bill_price_moves_the_hold(self):
+        """The supplier corrects the price while the claim is open. The hold follows, not the amount at submission."""
+        self.bill.button_draft()
+        self.bill.invoice_line_ids.price_unit = 4.0
+        self.bill.action_post()
+        # 15 units at 4.00 plus 10% tax are disputed on a bill of 440.00.
+        self.assertAlmostEqual(self.bill.dock_claim_disputed_amount, 66.0)
+        self.assertAlmostEqual(self.claim.sudo().amount_company, 60.0)
+        self.assertAlmostEqual(self._wizard(self.bill).amount, 374.0)
+        with self.assertRefused("under an open supplier claim"):
+            self._wizard(self.bill, amount=375.0).action_create_payments()
+
+    def test_a_corrected_bill_price_reaches_the_draft_credit_note(self):
+        """The supplier already accepted 12 of the 15 units. Only the price is wrong, so only the price changes."""
+        self._as(self.approver, self.claim).action_approve()
+        credit_note = self.claim.sudo().credit_note_ids
+        credit_note.invoice_line_ids[0].quantity -= 3
+        self.assertAlmostEqual(credit_note.amount_untaxed, 24.0)
+        self.bill.button_draft()
+        self.bill.invoice_line_ids.price_unit = 4.0
+        self.bill.action_post()
+        self.assertAlmostEqual(credit_note.amount_untaxed, 48.0)
+        note = self.claim.message_ids[0].body
+        self.assertIn("was corrected", note)
+        self.assertNotIn("66", note, "dock clerks read the chatter and see no amounts")
+        credit_note.action_post()
+        self.assertAlmostEqual(self.claim.sudo().amount_recovered, 48.0)
+
+    def test_a_settled_claim_keeps_its_value_when_the_bill_changes(self):
+        self._as(self.approver, self.claim).action_approve()
+        self.claim.sudo().credit_note_ids.action_post()
+        self.bill.button_draft()
+        self.bill.invoice_line_ids.price_unit = 4.0
+        self.bill.action_post()
+        self.assertAlmostEqual(self.claim.sudo().amount_company, 30.0)
+        self.assertAlmostEqual(self.bill.dock_claim_disputed_amount, 0.0)
+
     def test_wizard_leaves_ordinary_bills_alone(self):
         wizard = self._wizard(self.other)
         self.assertAlmostEqual(wizard.amount, 11.0)

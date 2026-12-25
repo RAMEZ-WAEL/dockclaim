@@ -2574,6 +2574,12 @@ msgid "The claim reference must be unique."
 msgstr ""
 
 #. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/res_partner.py:0
+msgid "The claim window cannot be negative."
+msgstr ""
+
+#. module: dock_claim
 #: model:ir.model.constraint,message:dock_claim.constraint_dock_claim_line_quantity_positive
 msgid "The claimed quantity must be greater than zero."
 msgstr ""
@@ -2603,6 +2609,13 @@ msgstr ""
 #. module: dock_claim
 #: model_terms:ir.ui.view,arch_db:dock_claim.report_claim_notice_document
 msgid "The delivery above does not match the goods you billed."
+msgstr ""
+
+#. module: dock_claim
+#. odoo-python
+#: code:addons/dock_claim/models/account_move.py:0
+msgid ""
+"The price on bill %s was corrected. The claim is valued at the new price."
 msgstr ""
 
 #. module: dock_claim

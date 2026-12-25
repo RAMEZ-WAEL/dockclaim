@@ -61,7 +61,8 @@ class DockClaimAllocation(models.Model):
 
     _quantity_positive = models.Constraint("CHECK(quantity > 0)", "An allocation needs a positive quantity.")
 
-    # Deliberately not dependent on the bill amounts: the value is a snapshot taken when the units are reserved.
+    # Deliberately not dependent on the bill amounts: a settled claim keeps its value. When a bill is posted again,
+    # account.move._dock_claim_revalue updates the open claims.
     @api.depends("bill_line_id", "quantity")
     def _compute_amounts(self):
         for allocation in self:
@@ -131,10 +132,17 @@ class DockClaimAllocation(models.Model):
             "account_id": bill_line.account_id.id,
             "quantity": self.uom_id._compute_quantity(self.qty_to_credit, bill_uom),
             "product_uom_id": bill_uom.id,
-            "price_unit": bill_line.price_unit,
-            "discount": bill_line.discount,
-            "tax_ids": [(6, 0, bill_line.tax_ids.ids)],
+            **self._prepare_credit_note_price_vals(),
             "analytic_distribution": bill_line.analytic_distribution,
             "purchase_line_id": bill_line.purchase_line_id.id,
             "dock_claim_allocation_id": self.id,
+        }
+
+    def _prepare_credit_note_price_vals(self):
+        self.ensure_one()
+        bill_line = self.bill_line_id
+        return {
+            "price_unit": bill_line.price_unit,
+            "discount": bill_line.discount,
+            "tax_ids": [(6, 0, bill_line.tax_ids.ids)],
         }

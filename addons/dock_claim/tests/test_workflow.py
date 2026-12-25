@@ -218,6 +218,16 @@ class TestWorkflow(DockClaimCommon):
             claim.unlink()
         claim.supplier_reference = "RMA-778"
 
+    def test_review_skips_a_buyer_who_left(self):
+        """The buyer of the order is archived, so the approver of the company has to hear about the claim."""
+        buyer = self._create_role_user("dc_former_buyer", "dock_claim.group_claim_approver")
+        order, _receipt, _bill, claim = self._short_and_damaged()
+        order.user_id = buyer
+        self.assertEqual(claim._get_reviewer(), buyer)
+        buyer.active = False
+        claim.action_submit()
+        self.assertEqual(claim.activity_ids.user_id, self.approver)
+
     def test_requester_withdraws_a_submitted_claim(self):
         order, _receipt, _bill, claim = self._short_and_damaged()
         claim.action_submit()
@@ -386,6 +396,12 @@ class TestWorkflow(DockClaimCommon):
         receipt = self._receive(order, {self.bolt: 8})
         claim = self._claim(receipt, [(self.bolt, "shortage", 2)])
         self.assertEqual(claim.deadline_date, receipt.date_done.date() + timedelta(days=5))
+
+    def test_supplier_window_cannot_be_negative(self):
+        """The deadline would lie before the receipt, and every claim would need an exception."""
+        with self.assertRefused("cannot be negative", ValidationError):
+            self.supplier.dock_claim_window_days = -5
+        self.supplier.dock_claim_window_days = 0
 
     def test_late_claim_is_only_approved_as_a_reasoned_exception(self):
         _order, receipt, _bill, claim = self._short_and_damaged()

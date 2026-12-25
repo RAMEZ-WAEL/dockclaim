@@ -1,5 +1,18 @@
 # Changelog
 
+## 19.0.2.0.1
+
+**Fixed**
+
+- When a bill was reset, repriced and posted again, the payment hold of an open claim kept the old amount, so a part of
+  the disputed units could be paid. The claim and its draft credit note now follow the new price. A settled claim keeps
+  its value.
+- A bill line with a negative quantity raised the money at risk instead of lowering it.
+- A supplier could have a negative claim window, which made every claim late. It is refused now, as on the company.
+- An archived buyer was asked to review claims. The approver of the company gets the activity instead.
+
+**Update:** `odoo -d <database> -u dock_claim`. No manual step.
+
 ## 19.0.2.0.0
 
 **New**

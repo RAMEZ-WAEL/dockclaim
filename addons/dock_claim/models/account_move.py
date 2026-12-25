@@ -85,7 +85,38 @@ class AccountMove(models.Model):
 
     def _post(self, soft=True):
         self.sudo().filtered("dock_claim_id")._check_dock_claim_quantities()
-        return super()._post(soft)
+        posted = super()._post(soft)
+        posted.filtered(lambda move: move.move_type == "in_invoice")._dock_claim_revalue()
+        return posted
+
+    def _dock_claim_revalue(self):
+        """Value open claims again when a bill is posted a second time, usually with a corrected price.
+
+        Otherwise the hold would stay at the old amount and a part of the disputed units could be paid. What is
+        already credited or replaced keeps its value. sudo: whoever posts bills needs no claim role.
+        """
+        allocations = (
+            self.env["dock.claim.allocation"]
+            .sudo()
+            .search(
+                [
+                    ("bill_id", "in", self.ids),
+                    ("claim_id.workflow_state", "in", ("submitted", "approved")),
+                    ("is_resolved", "=", False),
+                ]
+            )
+        )
+        before = {allocation: allocation.amount_total for allocation in allocations}
+        allocations.modified(["quantity"])
+        changed = allocations.filtered(lambda row: row.currency_id.compare_amounts(row.amount_total, before[row]) != 0)
+        for allocation in changed:
+            draft_lines = allocation.refund_line_ids.filtered(lambda line: line.parent_state == "draft")
+            draft_lines.write(allocation._prepare_credit_note_price_vals())
+        # No amount in the message: dock clerks read it too.
+        for claim, bill in changed.grouped(lambda row: (row.claim_id, row.bill_id)):
+            claim.message_post(
+                body=self.env._("The price on bill %s was corrected. The claim is valued at the new price.", bill.name)
+            )
 
     def _check_dock_claim_quantities(self):
         """The accountant may post less than claimed, if the supplier accepted only a part, but never more.

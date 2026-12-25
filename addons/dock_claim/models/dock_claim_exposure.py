@@ -158,7 +158,7 @@ class DockClaimExposure(models.Model):
                                     FILTER (WHERE am.move_type = 'in_invoice' AND am.state = 'posted'), 0) AS billed,
                            COALESCE(SUM(aml.quantity * COALESCE(uom.factor / pol_uom.factor, 1))
                                     FILTER (WHERE am.move_type = 'in_refund' AND am.state != 'cancel'), 0) AS credited,
-                           COALESCE(SUM(ABS(aml.balance))
+                           COALESCE(SUM(aml.balance)
                                     FILTER (WHERE am.move_type = 'in_invoice' AND am.state = 'posted'), 0)
                                AS billed_value
                       FROM account_move_line aml

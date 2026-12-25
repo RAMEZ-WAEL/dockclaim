@@ -47,6 +47,8 @@ A claim is *settled* when its documents are complete. If the bill was already pa
 
 - Every claimed unit is reserved on one posted bill line, in `dock.claim.allocation`. The credit note takes price,
   discount, tax and exchange rate from that line.
+- If the bill is corrected while the claim is open, the claim, its draft credit note and the payment hold follow the new
+  price. A settled claim keeps its value.
 - Reserved, credited and replaced units are subtracted before anything new can be claimed, including credit notes that were
   entered by hand.
 - The credit note may be posted for less than the claim, never for more. The balances are checked again at that moment.
