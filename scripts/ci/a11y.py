@@ -25,7 +25,7 @@ MONEY = ["approver", "accountant"]
 VIEW = ".o_list_view, .o_kanban_view, .o_form_view"
 # Everything on the overview that opens records.
 CARDS = ".o_dock_claim_overview :is([data-card], [data-part], [data-bucket])"
-# Name: address, the elements to click before the scan, the roles that may open it. Add a screen here to have it scanned.
+# Name: address, the elements to click before the scan, the roles that may open it. Add a screen here to scan it.
 SCREENS = {
     "overview": ("/odoo/dockclaim", [], ROLES),
     "claims kanban": ("/odoo/supplier-claims", [], ROLES),
