@@ -11,7 +11,7 @@ note, but nothing connects them, so the bill is easily paid in full. With DockCl
 receipt, a buyer approves it, and Odoo creates the return and the credit note together. 5 units go back, 15 are credited,
 and until then the disputed part of the bill cannot be paid.
 
-**Short on time?** [The film above in full size](docs/img/main-flow.mp4) · [the case study](docs/case-study.md) ·
+More: [the recording in full size](docs/img/main-flow.mp4) · [the case study](docs/case-study.md) ·
 [what the tests prove](docs/verification.md)
 
 ## Quick start
@@ -59,20 +59,20 @@ flowchart LR
     N --> S
 ```
 
-What makes it more than a status field:
+The rules behind it:
 
 - **No unit is credited twice.** The balance is verified under a row lock inside the transaction, also when two people
   click at the same moment or someone credits the bill by hand. [How](docs/adr/0001-verify-balances-after-reserving.md)
-- **Settled means settled.** The status is calculated from the return and the credit note. If one is cancelled, the claim
+- **Settled comes from the documents.** The status is calculated from the return and the credit note. If one is cancelled, the claim
   reopens and can repair itself. [Why](docs/adr/0002-derive-settlement-from-documents.md)
-- **Late is not missing.** Goods on an open backorder cannot be claimed.
+- **Late goods are left alone.** Anything on an open backorder cannot be claimed.
 - **The undisputed part stays payable.** For one bill, several bills, instalments and payments that are matched later.
   [What is guaranteed, and what is not](docs/accounting-flow.md#what-the-payment-hold-guarantees)
-- **Four eyes.** Nobody approves their own claim, and rules are enforced on the server, not by hiding buttons.
-- **Real purchasing cases.** Serial numbers, replacement goods, surplus deliveries, several bills per order, units of
+- **A second person approves.** Nobody approves their own claim, and the server checks it even if someone skips the screen.
+- **Other cases it handles.** Serial numbers, replacement goods, surplus deliveries, several bills per order, units of
   measure, currencies, discounts, tax-included prices, partial acceptance, supplier deadlines.
 
-Odoo Enterprise has 3-way matching, which warns before a bill is paid. DockClaim starts after the warning: it gets the
+Odoo Enterprise has 3-way matching, which warns before a bill is paid. DockClaim covers what comes after the warning, which is getting the
 money back. The [case study](docs/case-study.md#what-standard-odoo-gives-and-what-it-does-not) compares them.
 
 ## Tests
@@ -88,7 +88,7 @@ make package      # builds and inspects the source ZIP from the last commit
 ```
 
 196 tests run on every push, and 45 of 45 removed safeguards are caught by a test. The results are in
-[docs/verification.md](docs/verification.md). The most telling tests:
+[docs/verification.md](docs/verification.md). Good places to start reading:
 
 - [test_concurrency.py](addons/dock_claim/tests/test_concurrency.py): two committed PostgreSQL transactions compete
 - [test_access.py](addons/dock_claim/tests/test_access.py): direct calls, forged values and context keys, per role
@@ -99,7 +99,7 @@ make package      # builds and inspects the source ZIP from the last commit
 
 | | |
 | --- | --- |
-| [Case study](docs/case-study.md) | The problem, the hard parts, bugs worth telling |
+| [Case study](docs/case-study.md) | The problem, the hard parts and the bugs I found |
 | [Product brief](docs/product-brief.md) | Actors, rules, states, permission matrix, requirement-to-test map |
 | [Accounting flow](docs/accounting-flow.md) | The reference case with journal entries, guarantees of the payment hold |
 | [Workflows](docs/workflows.md) | Diagrams of the process, races and failures |
@@ -114,6 +114,7 @@ make package      # builds and inspects the source ZIP from the last commit
 
 ## Limitations
 
+- This is a portfolio project. It has not been used in production.
 - The payment hold covers what is recorded in Odoo. A payment that names no bill is reported, not refused, and a transfer
   made only at the bank is invisible.
 - A claim needs a validated receipt and goods that were billed. Kits are refused with a message, because they are billed
@@ -125,13 +126,6 @@ make package      # builds and inspects the source ZIP from the last commit
 - The speed was measured on synthetic data on one machine, with the database in memory. PostgreSQL's JIT is off in the
   Compose files. With JIT on, the shortage list is several times slower.
 - DockClaim's own screens were scanned for accessibility. Odoo's navigation, chatter and lists have findings of their own.
-
-## How this was built
-
-used in production.
-
-The design decisions, the measurements and the checks are written down in [docs](docs/), so you can judge the result
-yourself.
 
 ## Copyright
 

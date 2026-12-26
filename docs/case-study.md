@@ -1,9 +1,9 @@
-# Case study: a claim is a promise that three departments keep
+# Case study: getting money back for goods that never arrived
 
 ## The situation
 
 A supplier bills 100 units, 90 arrive, 5 are broken. In Odoo the warehouse sees the receipt, purchasing sees the order, and
-accounting sees the bill. Each screen is correct. Nobody sees that 15 units should not be paid.
+accounting sees the bill. Each screen is correct, but none of them shows that 15 units should not be paid.
 
 Odoo has all the documents to solve this: the return, the vendor credit note, the reconciliation. What is missing is the
 connection between them, and one answer to the question "how many units can still be claimed?".
@@ -35,17 +35,15 @@ repeats it on fresh data. [ADR 1](adr/0001-verify-balances-after-reserving.md)
 and writes a reservation. They touch no common row, so both would commit, and the disputed money would be gone. Submitting
 a claim therefore also updates the bill row, without changing it. [ADR 3](adr/0003-hold-payments-at-reconciliation.md)
 
-**A status that cannot lie.** A credit note can be reset to draft weeks later, by someone who never heard of claims. So
+**A status that stays true.** A credit note can be reset to draft weeks later, by someone who never heard of claims. So
 there is no "Settle" button. The status is calculated from the documents, and the claim reopens by itself.
 [ADR 2](adr/0002-derive-settlement-from-documents.md)
 
-**Speed without a second truth.** The exact balance needs five aggregations per order line. Listing all shortages would do
+**Speed.** The exact balance needs five aggregations per order line. Listing all shortages would do
 that for every line. A cheap condition on two stored columns drops most of them first, and a test proves on every document
 state that it never drops a real shortage. [Measurements](benchmarks.md)
 
-## Bugs worth telling
-
-Finding these taught more than the features did.
+## Bugs I found on the way
 
 | What happened | Found by | Now guarded by |
 | --- | --- | --- |
@@ -62,6 +60,7 @@ Finding these taught more than the features did.
 - Let the supplier confirm a claim through Odoo's portal.
 - Run the payment tests on Odoo Enterprise, where payments without a journal entry exist.
 
-## How it was made
+## About this project
 
-invented.
+DockClaim is a portfolio project. It has no customers and has not saved anybody money. All companies, people and figures in the
+demo are invented.
