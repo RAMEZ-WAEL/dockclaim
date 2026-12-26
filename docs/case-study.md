@@ -43,7 +43,7 @@ there is no "Settle" button. The status is calculated from the documents, and th
 that for every line. A cheap condition on two stored columns drops most of them first, and a test proves on every document
 state that it never drops a real shortage. [Measurements](benchmarks.md)
 
-## Bugs I found on the way
+## Bugs found on the way
 
 | What happened | Found by | Now guarded by |
 | --- | --- | --- |

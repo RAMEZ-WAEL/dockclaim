@@ -99,7 +99,7 @@ make package      # builds and inspects the source ZIP from the last commit
 
 | | |
 | --- | --- |
-| [Case study](docs/case-study.md) | The problem, the hard parts and the bugs I found |
+| [Case study](docs/case-study.md) | The problem, the hard parts and the bugs found on the way |
 | [Product brief](docs/product-brief.md) | Actors, rules, states, permission matrix, requirement-to-test map |
 | [Accounting flow](docs/accounting-flow.md) | The reference case with journal entries, guarantees of the payment hold |
 | [Workflows](docs/workflows.md) | Diagrams of the process, races and failures |
